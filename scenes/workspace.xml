@@ -1,0 +1,17 @@
+<mujoco model="Franka Panda workbench">
+  <include file="../external/mujoco_menagerie/franka_emika_panda/panda.xml"/>
+  <compiler meshdir="../external/mujoco_menagerie/franka_emika_panda/assets"/>
+  <visual>
+    <global azimuth="120" elevation="-20"/>
+    <headlight ambient=".32 .32 .32" diffuse=".38 .38 .38"/>
+  </visual>
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1=".10 .17 .25" rgb2=".35 .46 .55" width="256" height="1536"/>
+  </asset>
+  <worldbody>
+    <light diffuse=".48 .48 .48" pos="0 -1 2" dir="0 .5 -1"/>
+    <camera name="front" pos="1.2 -1.65 1.05" xyaxes=".866 .5 0 -.17 .294 .94" fovy="34"/>
+    <geom name="table" type="box" pos=".25 0 -.04" size=".65 .65 .04" rgba=".2 .32 .41 1"/>
+    <geom name="target" type="box" pos=".52 -.12 .035" size=".035 .035 .035" rgba="1 .38 .08 1"/>
+  </worldbody>
+</mujoco>
