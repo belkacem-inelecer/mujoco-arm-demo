@@ -1,0 +1,37 @@
+<mujoco model="Tabletop arm">
+  <option timestep="0.002"/>
+  <visual><global azimuth="125" elevation="-23"/></visual>
+  <default>
+    <joint damping="1" armature=".03"/>
+    <geom type="capsule" size=".035" rgba=".12 .55 .77 1"/>
+    <position kp="100" kv="7"/>
+  </default>
+  <worldbody>
+    <light pos="0 -1 2" dir="0 .5 -1"/>
+    <camera name="front" pos="1 -1.4 1" xyaxes=".82 .5 0 -.21 .35 .91" fovy="36"/>
+    <geom type="plane" size="1 1 .05" rgba=".22 .25 .31 1"/>
+    <geom type="cylinder" pos="0 0 .05" size=".12 .05" rgba=".55 .6 .65 1"/>
+    <body pos="0 0 .1">
+      <joint name="base" axis="0 0 1"/>
+      <geom fromto="0 0 0 0 0 .15"/>
+      <body pos="0 0 .15">
+        <joint name="shoulder" axis="0 1 0"/>
+        <geom fromto="0 0 0 0 0 .32"/>
+        <body pos="0 0 .32">
+          <joint name="elbow" axis="0 1 0"/>
+          <geom fromto="0 0 0 .3 0 0" rgba=".95 .65 .14 1"/>
+          <geom type="sphere" pos=".3 0 0" size=".045" rgba=".9 .2 .1 1"/>
+        </body>
+      </body>
+    </body>
+    <body pos=".42 0 .06">
+      <freejoint/>
+      <geom type="box" size=".045 .045 .045" rgba=".3 .85 .4 1"/>
+    </body>
+  </worldbody>
+  <actuator>
+    <position joint="base"/>
+    <position joint="shoulder"/>
+    <position joint="elbow"/>
+  </actuator>
+</mujoco>
