@@ -1,17 +1,40 @@
-<mujoco model="Franka Panda workbench">
+<mujoco model="Cell 01 | Flange inspection">
   <include file="../external/mujoco_menagerie/franka_emika_panda/panda.xml"/>
   <compiler meshdir="../external/mujoco_menagerie/franka_emika_panda/assets"/>
   <visual>
-    <global azimuth="120" elevation="-20"/>
-    <headlight ambient=".32 .32 .32" diffuse=".38 .38 .38"/>
+    <global azimuth="120" elevation="-20" offwidth="960" offheight="720"/>
+    <headlight ambient=".36 .36 .36" diffuse=".35 .35 .35"/>
+    <map znear=".003"/>
   </visual>
   <asset>
-    <texture type="skybox" builtin="gradient" rgb1=".10 .17 .25" rgb2=".35 .46 .55" width="256" height="1536"/>
+    <texture type="skybox" builtin="gradient" rgb1=".09 .14 .22" rgb2=".35 .46 .55" width="256" height="1536"/>
+    <texture name="tiles" type="2d" builtin="checker" rgb1=".26 .31 .35" rgb2=".28 .33 .37" width="256" height="256"/>
+    <material name="floor" texture="tiles" texrepeat="6 6" texuniform="true"/>
+    <material name="steel" rgba=".57 .64 .69 1" specular=".65" shininess=".55"/>
+    <material name="frame" rgba=".11 .18 .23 1"/>
+    <material name="blue" rgba=".035 .27 .41 1"/>
+    <material name="rubber" rgba=".045 .06 .08 1"/>
+    <material name="yellow" rgba=".98 .66 .04 1"/>
+    <material name="paint" rgba=".98 .12 .015 1" emission=".32" specular="0"/>
   </asset>
   <worldbody>
-    <light diffuse=".48 .48 .48" pos="0 -1 2" dir="0 .5 -1"/>
-    <camera name="front" pos="1.2 -1.65 1.05" xyaxes=".866 .5 0 -.17 .294 .94" fovy="34"/>
-    <geom name="table" type="box" pos=".25 0 -.04" size=".65 .65 .04" rgba=".2 .32 .41 1"/>
-    <geom name="target" type="box" pos=".52 -.12 .035" size=".035 .035 .035" rgba="1 .38 .08 1"/>
+    <light pos="0 -1 2" dir="0 .5 -1" diffuse=".48 .48 .48"/>
+    <light pos="1 1 2" dir="-.4 -.5 -1" diffuse=".22 .22 .22" castshadow="false"/>
+    <camera name="front" pos="2.04 -2.75 1.74" xyaxes=".838 .546 0 -.265 .407 .874" fovy="38"/>
+    <geom type="plane" size="4 4 .05" pos="0 0 -.85" material="floor"/>
+    <geom name="table" type="box" pos=".25 0 -.048" size=".68 .62 .032" material="frame"/>
+    <geom type="box" pos=".25 0 -.008" size=".68 .62 .008" material="steel"/>
+    <geom type="box" pos=".25 -.623 -.04" size=".67 .004 .012" material="yellow"/>
+    <geom type="box" pos=".25 0 -.44" size=".60 .55 .34" material="blue"/>
+    <geom type="box" pos=".25 0 -.81" size=".56 .51 .04" material="rubber"/>
+    <!-- Fixed inspection nest and flange assembly -->
+    <body name="nest" pos=".47 0 0">
+      <geom type="box" size=".18 .18 .025" pos="0 0 .025" material="blue"/>
+      <geom type="cylinder" size=".127 .018" pos="0 0 .068" material="rubber"/>
+      <geom type="cylinder" size=".119 .022" pos="0 0 .108" material="steel"/>
+      <geom type="cylinder" size=".063 .009" pos="0 0 .139" material="frame"/>
+      <geom type="cylinder" size=".056 .012" pos="0 0 .145" material="steel"/>
+      <geom type="cylinder" size=".042 .001" pos="0 0 .157" material="rubber"/>
+    </body>
   </worldbody>
 </mujoco>

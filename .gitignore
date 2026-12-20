@@ -4,3 +4,7 @@ __pycache__/
 .codex/
 .agents/
 .env
+
+bench_results.csv
+
+recordings/
