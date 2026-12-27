@@ -1,0 +1,21 @@
+# Run from the repository root with doxygen Doxyfile.
+PROJECT_NAME           = "MuJoCo Arm Demo"
+OUTPUT_DIRECTORY       = doxygen-output
+INPUT                  = .
+RECURSIVE              = YES
+FILE_PATTERNS          = *.py *.h *.hpp *.cpp *.cc *.cxx *.dox
+EXCLUDE                = external build install log doxygen-output
+EXCLUDE_PATTERNS       = */.git/* */.agents/* */.codex/* */.aws/* */.venv/* \
+                         */venv/* */site-packages/* */node_modules/* \
+                         */build/* */install/* */log/* */__pycache__/*
+EXCLUDE_SYMLINKS       = YES
+STRIP_FROM_PATH        = .
+EXTRACT_ALL            = YES
+PYTHON_DOCSTRING       = YES
+SOURCE_BROWSER         = YES
+GENERATE_HTML          = YES
+SEARCHENGINE           = YES
+GENERATE_LATEX         = NO
+HAVE_DOT               = NO
+QUIET                  = YES
+WARN_AS_ERROR          = FAIL_ON_WARNINGS

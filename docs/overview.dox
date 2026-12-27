@@ -1,0 +1,24 @@
+/**
+@mainpage Panda inspection and gripper tests
+
+Use the search box to find a function or class. Open **Files** to browse
+the source tree, then select a function's definition to read its implementation.
+
+@section inspection Inspection cycle
+
+1. The launcher loads the Panda workcell and resets the arm to its home pose.
+2. The controller sets targets for joints 2, 4 and 6 before each physics step.
+3. At 3.5 simulated seconds the wrist camera checks the flange. The detector
+   groups orange pixels into isolated regions and filters by size.
+4. Eight accepted regions produce PASS. Any other count produces REVIEW.
+   The verdict measures visible marks only and cannot establish bolt torque.
+
+Search for @c control for the joint equations, @c find_marks for the detector,
+@c snapshot for image capture and @c LiveFeeds for display and recording.
+
+@section bench Independent gripper checks
+
+The Robotiq benchmark runs independently of the Panda inspection.
+Search for @c cycle to see how the gripper closes on a gauge and how
+the measured width and detection signal determine the result.
+*/
