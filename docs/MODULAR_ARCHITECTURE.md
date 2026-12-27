@@ -10,7 +10,7 @@ Run `python main.py` from the project root as before. The equivalent direct entr
 | [Models](../shared/models/panda.py) | Locate the pinned Panda and initialize its home state. The upstream assets remain in the external submodule. |
 | [Scenes](../shared/scenes/cell.py) | Build the fixture, marked flange and wrist camera. Both XML entry points include the same workcell geometry. |
 | [Vision](../shared/vision/camera.py) | Capture images, detect marks and support optional live display and recording. |
-| [MoveIt workspace](../workspaces/moveit/README.md) | Reserve a separate integration boundary for the future ROS planner. |
+| [MoveIt workspace](../workspaces/moveit/README.md) | Check MoveIt plugin loading separately from the standalone inspection. |
 
 The launcher selects one workspace. Shared code accepts the controller as an argument and never imports a planner. Neither workspace depends on the other. The fixed schedule is specific to the standalone reference. ROS execution and stability-based capture come later.
 

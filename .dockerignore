@@ -13,3 +13,7 @@
 !external/mujoco_menagerie/franka_emika_panda/LICENSE
 !external/mujoco_menagerie/franka_emika_panda/assets/**
 **/__pycache__/
+!workspaces/moveit/pixi.toml
+!workspaces/moveit/pixi.lock
+!workspaces/moveit/CMakeLists.txt
+!workspaces/moveit/check_planner.cpp

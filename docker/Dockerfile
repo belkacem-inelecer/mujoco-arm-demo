@@ -25,6 +25,16 @@ RUN install -d -o ubuntu -g ubuntu /output
 WORKDIR /output
 USER ubuntu
 
+FROM common AS moveit
+USER root
+WORKDIR /opt/mrp/workspaces/moveit
+COPY workspaces/moveit/pixi.toml workspaces/moveit/pixi.lock ./
+RUN pixi install --locked && rm -rf /root/.cache/rattler
+COPY workspaces/moveit/CMakeLists.txt workspaces/moveit/check_planner.cpp ./
+RUN pixi run --locked build
+USER ubuntu
+CMD ["pixi", "run", "--locked", "./build/check_planner"]
+
 FROM common AS mathematical
 COPY workspaces/mathematical/ /opt/mrp/workspaces/mathematical/
 COPY main.py /opt/mrp/
