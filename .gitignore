@@ -8,3 +8,5 @@ __pycache__/
 bench_results.csv
 
 recordings/
+
+/doxygen-output/
