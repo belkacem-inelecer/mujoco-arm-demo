@@ -1,3 +1,9 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Window Geometry:
+  Width: 960
+  Height: 680
 Visualization Manager:
   Global Options:
     Fixed Frame: link0
@@ -15,6 +21,13 @@ Visualization Manager:
         Value: /robot_description
         Durability Policy: Transient Local
         Reliability Policy: Reliable
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: false
+      Marker Scale: 0.2
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
   Views:
     Current:
       Class: rviz_default_plugins/Orbit

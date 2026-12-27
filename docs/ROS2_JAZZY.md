@@ -64,7 +64,7 @@ pixi run --locked display inspection
 
 Both views use localhost discovery on ROS domain 68. On WSLg, prefix a display
 command with `LIBGL_ALWAYS_SOFTWARE=1` if accelerated rendering fails.
-The grid stays fixed to `link0`. Choose **Add → TF** in RViz to inspect
+The grid stays fixed to `link0`. Check **TF** in the Displays panel to inspect
 `hand`, `wrist` and `front`. The cameras follow MuJoCo conventions with
 positive Y up and negative Z forward.
 
@@ -81,3 +81,7 @@ synchronization are outside this viewer.
 From `ros2/`, run `pixi run --locked test-description` without a display.
 The tests use domain 69, parse both descriptions and require all links to
 resolve from `link0` in both states within 15 seconds per state.
+
+| Home | Inspection |
+| --- | --- |
+| ![Panda at home in RViz2](images/panda-home.png) | ![Panda at inspection in RViz2](images/panda-inspection.png) |
