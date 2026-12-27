@@ -7,6 +7,9 @@ from typing import get_type_hints
 
 import yaml
 
+# Independent of profile contents so a shortened chain cannot shift commands.
+ARM_JOINT_COUNTS = {"panda": 7}
+
 
 @dataclass(frozen=True)
 class Robot:
@@ -80,8 +83,8 @@ def parse(values: dict) -> Settings:
     controller = Controller(**values["controller"])
     scene = Scene(**values["scene"])
     task = Task(**values["task"])
-    if robot.name != "panda":
-        raise ValueError("robot.name must be panda")
+    if robot.name not in ARM_JOINT_COUNTS:
+        raise ValueError(f"Unknown robot.name: {robot.name}")
     if robot.angle_unit != "rad" or controller.time_unit != "s":
         raise ValueError("robot.angle_unit must be rad and controller.time_unit must be s")
     if task.camera_frame != "wrist":

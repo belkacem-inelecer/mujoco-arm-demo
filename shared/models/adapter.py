@@ -5,7 +5,7 @@ from pathlib import Path
 
 import mujoco as mj
 
-from shared.configuration import read_yaml
+from shared.configuration import ARM_JOINT_COUNTS, read_yaml
 
 
 @dataclass(frozen=True)
@@ -25,6 +25,8 @@ class RobotAdapter:
     tool: str
     offset: tuple[float, ...]
     joints: tuple[tuple[str, str, float, float], ...]
+
+    expected_count: int
 
     def __post_init__(self):
         if len(self.offset) != 3 or not all(map(finite, self.offset)):
@@ -47,7 +49,7 @@ class RobotAdapter:
         for link in reversed(chain):
             first = model.body_jntadr[link]
             joint_ids.extend(range(first, first + model.body_jntnum[link]))
-        if not joint_ids or len(self.joints) != len(joint_ids):
+        if len(joint_ids) != self.expected_count or len(self.joints) != self.expected_count:
             raise ValueError("Incomplete arm joint mapping")
         axes = []
         for jid, (name, motor, low, high) in zip(joint_ids, self.joints):
@@ -72,9 +74,9 @@ class RobotAdapter:
 
 def load_robot(name: str) -> RobotAdapter:
     """Select a bundled profile without accepting arbitrary filesystem paths."""
-    if name != "panda":
+    if name not in ARM_JOINT_COUNTS:
         raise ValueError(f"Unknown robot.name: {name}")
-    profile = read_yaml(Path(__file__).with_name("panda.yaml"))
+    profile = read_yaml(Path(__file__).with_name(f"{name}.yaml"))
     try:
         base, tool = profile["base"], profile["tool"]
         rows = profile["joints"]
@@ -83,6 +85,7 @@ def load_robot(name: str) -> RobotAdapter:
         if not all(isinstance(row, list) and len(row) == 4 and
                    all(isinstance(s, str) and s for s in row[:2]) for row in rows):
             raise ValueError("Invalid robot joint mapping")
-        return RobotAdapter(base, tool, tuple(profile["offset"]), tuple(map(tuple, rows)))
+        return RobotAdapter(base, tool, tuple(profile["offset"]), tuple(map(tuple, rows)),
+                            ARM_JOINT_COUNTS[name])
     except (KeyError, TypeError) as exc:
         raise ValueError("Incomplete robot profile") from exc

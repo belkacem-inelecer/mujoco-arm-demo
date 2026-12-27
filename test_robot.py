@@ -18,7 +18,7 @@ class RobotTests(unittest.TestCase):
         <actuator><position name="b" joint="pitch" ctrlrange="-.5 .5"/>
         <position name="a" joint="yaw" ctrlrange="-2 2"/></actuator></mujoco>""")
         self.robot = RobotAdapter("base", "tip", (0, 0, .1),
-                                  (("yaw", "a", -1, 1), ("pitch", "b", -.4, .4)))
+                                  (("yaw", "a", -1, 1), ("pitch", "b", -.4, .4)), expected_count=2)
 
     def test_two_axes_with_reversed_actuators(self):
         axes = self.robot.bind(self.model)
@@ -49,6 +49,14 @@ class RobotTests(unittest.TestCase):
         self.assertEqual(error.exception.code, 2)
         initialize.assert_not_called()
         record.assert_not_called()
+
+    def test_shifted_panda_base_cannot_hide_first_joint(self):
+        from shared.scenes.cell import build
+
+        robot = load_robot("panda")
+        shifted = replace(robot, base="link1", joints=robot.joints[1:])
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            shifted.bind(build(robot=shifted))
 
     def test_unknown_robot(self):
         with self.assertRaisesRegex(ValueError, "robot.name"):
