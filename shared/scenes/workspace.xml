@@ -1,0 +1,5 @@
+<mujoco model="Cell 01 | Flange inspection">
+  <include file="../../external/mujoco_menagerie/franka_emika_panda/panda.xml"/>
+  <compiler meshdir="../../external/mujoco_menagerie/franka_emika_panda/assets"/>
+  <include file="cell_assets.xml"/>
+</mujoco>
