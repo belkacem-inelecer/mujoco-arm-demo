@@ -1,0 +1,25 @@
+x-mathematical: &mathematical
+  image: mrp-mathematical:local
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+    target: mathematical
+  network_mode: none
+
+services:
+  mathematical:
+    <<: *mathematical
+    command: ["python", "-u", "/opt/mrp/main.py"]
+    environment:
+      DISPLAY: ${DISPLAY:-:0}
+      MUJOCO_GL: glfw
+    volumes:
+      - type: bind
+        source: /tmp/.X11-unix
+        target: /tmp/.X11-unix
+        read_only: true
+        bind:
+          create_host_path: false
+
+  mathematical-headless:
+    <<: *mathematical

@@ -1,8 +1,9 @@
 """Run the Franka Panda demo from the project workspace."""
 import argparse
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from functools import partial
 from pathlib import Path
+import threading
 import time
 
 import yaml
@@ -19,6 +20,22 @@ from shared.vision.camera import snapshot, count_marks
 
 def verdict(count, expected=DEFAULT.task.expected_marks):
     return f"{count}/{expected} marks " + ("PASS" if count == expected else "REVIEW")
+
+
+@contextmanager
+def inspection_viewer(model, data):
+    """Wait for the passive viewer to release GLFW before interpreter shutdown."""
+    existing = set(threading.enumerate())
+    viewer = mujoco.viewer.launch_passive(model, data)
+    # MuJoCo 3.17 launches a daemon but Handle.close() only requests exit.
+    workers = [thread for thread in threading.enumerate()
+               if thread not in existing and thread.daemon]
+    try:
+        with viewer:
+            yield viewer
+    finally:
+        for thread in workers:
+            thread.join(timeout=5)
 
 
 def run(control):
@@ -67,7 +84,7 @@ def run(control):
         feeds = LiveFeeds(args.record, expected)
     with (
         mujoco.Renderer(model, height=480, width=640) as sensor,
-        mujoco.viewer.launch_passive(model, data) as viewer,
+        inspection_viewer(model, data) as viewer,
         feeds as live,
     ):
         next_check = dwell
