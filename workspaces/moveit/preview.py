@@ -3,13 +3,17 @@ import time
 
 import mujoco
 
+from shared.configuration import DEFAULT
+from shared.models.adapter import load_robot
 from shared.models.panda import initialize
 from shared.scenes.cell import build
 from shared.tasks.flange_inspection import inspection_viewer
 
 
 def main() -> None:
-    model = build()
+    robot = load_robot(DEFAULT.robot.name)
+    model = build(robot=robot)
+    robot.bind(model)
     data = mujoco.MjData(model)
     initialize(model, data)
     with inspection_viewer(model, data) as viewer:

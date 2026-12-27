@@ -5,9 +5,10 @@ from pathlib import Path
 import mujoco as mj
 
 from shared.configuration import DEFAULT
+from shared.models.adapter import load_robot
 
 
-def build(missing_mark=False, marks=DEFAULT.scene.marks):
+def build(missing_mark=False, marks=DEFAULT.scene.marks, robot=None):
     """
     - Load the workcell and add the hardware and wrist camera.
     - Omit one paint mark if missing_mark is true.
@@ -60,11 +61,14 @@ def build(missing_mark=False, marks=DEFAULT.scene.marks):
         if not (missing_mark and i == 0):
             cylinder(nest, [x, y, .1485], .006, .0005, "paint")
 
-    hand = spec.body("hand")
+    robot = robot or load_robot(DEFAULT.robot.name)
+    hand = spec.body(robot.tool)
+    if hand is None:
+        raise ValueError(f"Unknown tool frame {robot.tool}")
     housing = box([0, -.1, .05], [.026, .022, .025], "frame", hand)
     housing.mass = .085
     bracket = box([0, -.055, .028], [.015, .045, .004], "steel", hand)
     bracket.mass = .025
     cylinder(hand, [0, -.1, .079], .016, .006, "rubber").mass = .015
-    hand.add_camera(name="wrist", pos=[0, -.1, .086], quat=[0, 1, 0, 0], fovy=78)
+    hand.add_camera(name="wrist", pos=robot.offset, quat=[0, 1, 0, 0], fovy=78)
     return spec.compile()
