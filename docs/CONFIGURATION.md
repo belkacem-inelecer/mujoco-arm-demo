@@ -50,3 +50,20 @@ A run uses immutable settings. Editing a YAML file affects only subsequent launc
 | task.expected_marks | Integer from 1 to 20 used for both the verdict and live overlay. |
 
 These checks constrain the commanded positions. They do not guarantee collision clearance, tracking accuracy or velocity limits. Use simulation only. The existing [regression checks](REGRESSION_BASELINE.md) still exercise the original defaults. Run `python -m unittest -v test_configuration` for override, replay, validation and immutability tests.
+
+## Robot selection
+
+Run `python3 main.py --snapshot --set robot.name=panda` from the repository
+root with the simulation environment active. The MoveIt preview uses the same
+default profile. Panda is the only installed workcell. The two-axis model in
+`test_robot.py` exercises the adapter independently of the inspection controller.
+
+[The Panda profile](../shared/models/panda.yaml) lists the base and tool body
+names, wrist camera translation in tool coordinates (metres), and one row per
+hinge from base to tool. Each row gives the joint name, position actuator name
+and lower and upper bounds in radians. Bounds can narrow the MuJoCo limits.
+The adapter checks the complete chain and actuator connections before startup.
+The gripper branches are outside this chain. Controller offsets 2, 4 and 6
+refer to one-based chain positions, independent of actuator storage order.
+
+Run `python3 -m unittest test_robot` to check mapping and launch rejection.

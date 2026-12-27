@@ -12,6 +12,7 @@ import mujoco
 import mujoco.viewer
 
 from shared.configuration import DEFAULT, record, resolve
+from shared.models.adapter import load_robot
 from shared.models.panda import MODEL, initialize, validate_motion
 from shared.scenes.cell import build
 from shared.simulation.stepping import advance, steps_until_capture
@@ -57,8 +58,10 @@ def run(control):
         raise SystemExit("Missing Panda model. Run git submodule update --init --depth 1")
     try:
         settings = resolve(args.config, args.set, args.missing_mark)
-        model = build(settings.scene.missing_mark, settings.scene.marks)
-        validate_motion(model, settings.controller)
+        robot = load_robot(settings.robot.name)
+        model = build(settings.scene.missing_mark, settings.scene.marks, robot)
+        axes = robot.bind(model)
+        validate_motion(model, settings.controller, axes)
         model.camera(settings.task.camera_frame)
         record(settings)
     except (ValueError, OverflowError, OSError, yaml.YAMLError) as exc:
@@ -66,7 +69,7 @@ def run(control):
     dwell = settings.task.dwell
     period = settings.controller.period
     expected = settings.task.expected_marks
-    control = partial(control, settings=settings.controller)
+    control = partial(control, settings=settings.controller, axes=axes)
     if args.live or args.record:
         model.vis.quality.offsamples = 0
         model.light_castshadow[:] = False

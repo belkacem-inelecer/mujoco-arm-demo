@@ -16,16 +16,17 @@ def initialize(model, data):
     mujoco.mj_forward(model, data)
 
 
-def validate_motion(model, controller):
+def validate_motion(model, controller, axes):
     """Check both endpoints of each monotonic joint command before stepping."""
     if controller.travel < model.opt.timestep:
         raise ValueError("controller.travel must span at least one simulation step")
     home = model.key("home").ctrl
-    for index, offset in controller.joint_offsets():
-        field = f"joint{index}_offset"
-        actuator = model.actuator(f"actuator{index}")
-        start = home[actuator.id]
-        end = start + offset
-        for low, high in (model.joint(f"joint{index}").range, actuator.ctrlrange):
-            if not (low <= start <= high and low <= end <= high):
-                raise ValueError(f"controller.{field} exceeds Panda limits [{low}, {high}] rad")
+    offsets = dict(controller.joint_offsets())
+    if max(offsets) > len(axes):
+        raise ValueError("Inspection controller requires more arm joints")
+    for index, axis in enumerate(axes, 1):
+        start = home[axis.actuator]
+        end = start + offsets.get(index, 0)
+        if not (axis.lower <= start <= axis.upper and axis.lower <= end <= axis.upper):
+            raise ValueError(f"controller.joint{index}_offset exceeds Panda limits "
+                             f"[{axis.lower}, {axis.upper}] rad")

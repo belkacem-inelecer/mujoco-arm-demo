@@ -1,0 +1,13 @@
+base: link0
+tool: hand
+# Wrist optical centre in the hand frame (metres).
+offset: [0, -0.1, 0.086]
+# Base to tool: joint, position actuator, lower and upper bounds (rad).
+joints:
+  - [joint1, actuator1, -2.8973, 2.8973]
+  - [joint2, actuator2, -1.7628, 1.7628]
+  - [joint3, actuator3, -2.8973, 2.8973]
+  - [joint4, actuator4, -3.0718, -0.0698]
+  - [joint5, actuator5, -2.8973, 2.8973]
+  - [joint6, actuator6, -0.0175, 3.7525]
+  - [joint7, actuator7, -2.8973, 2.8973]
