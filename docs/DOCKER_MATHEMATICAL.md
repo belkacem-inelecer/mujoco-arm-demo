@@ -51,4 +51,4 @@ The generated files stay inside the disposable container unless you mount the ou
 
 ## Boundaries
 
-The common stage contains the [locked Jazzy workspace](ROS2_JAZZY.md), simulation environment, model, shared code and defaults. The mathematical target adds only its planner and entry point. The ROS connectivity check runs separately from the standalone inspection. The ROS simulation bridge and dual-planner Compose integration belong to later tickets. The optional OpenCV camera windows and GPU rendering are outside this CPU smoke check.
+The common stage contains the [locked Jazzy workspace](ROS2_JAZZY.md), simulation environment, model, shared code and defaults. The mathematical target adds only its planner and entry point. The ROS connectivity check runs separately from the standalone inspection. See [Compose](COMPOSE.md) for the separate MoveIt services. The ROS simulation bridge belongs to a later ticket. The optional OpenCV camera windows and GPU rendering are outside this CPU smoke check.

@@ -33,6 +33,7 @@ RUN pixi install --locked && rm -rf /root/.cache/rattler
 COPY workspaces/moveit/CMakeLists.txt workspaces/moveit/check_planner.cpp ./
 RUN pixi run --locked build
 USER ubuntu
+COPY workspaces/moveit/preview.py /opt/mrp/preview.py
 CMD ["pixi", "run", "--locked", "./build/check_planner"]
 
 FROM common AS mathematical

@@ -35,7 +35,11 @@ After building either service, run this once. The expected result is `7/8 marks 
 docker compose run --rm mathematical-headless python /opt/mrp/main.py --snapshot --missing-mark
 ```
 
-Both services use the same [mathematical image](docs/DOCKER_MATHEMATICAL.md). The GUI uses the host display. The headless service renders a snapshot inside the container. See the image guide to save frames and run settings on the host.
+Both services use the same [mathematical image](docs/DOCKER_MATHEMATICAL.md). The GUI uses the host display. The headless service saves a snapshot in its Compose volume. See the image guide to save frames and run settings on the host.
+
+### Check MoveIt
+
+Use `docker compose up --build moveit-headless` to load the OMPL planner once or `docker compose up --build moveit` to also open the stationary scene preview. See [all four services and persistent logs](docs/COMPOSE.md).
 
 ## Native Python
 
