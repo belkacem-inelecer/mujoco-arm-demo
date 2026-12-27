@@ -6,7 +6,7 @@ RECURSIVE              = YES
 FILE_PATTERNS          = *.py *.h *.hpp *.cpp *.cc *.cxx *.dox
 EXCLUDE                = external build install log doxygen-output
 EXCLUDE_PATTERNS       = */.git/* */.agents/* */.codex/* */.aws/* */.venv/* \
-                         */venv/* */site-packages/* */node_modules/* \
+                         */.pixi/* */venv/* */site-packages/* */node_modules/* \
                          */build/* */install/* */log/* */__pycache__/*
 EXCLUDE_SYMLINKS       = YES
 STRIP_FROM_PATH        = .
