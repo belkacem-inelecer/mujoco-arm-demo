@@ -1,0 +1,50 @@
+# Native ROS 2 Jazzy workspace
+
+This local connectivity test builds one ament package with colcon and runs a Python 3.12 node and a C++17 node on Ubuntu 24.04 x86-64. The nodes run directly on Linux, including WSL2. No containers, display, robot, system ROS installation or Python virtual environment are required.
+
+## Clean installation
+
+Use a fresh Bash terminal with Git, curl, tar and standard Ubuntu command-line utilities. Keep other ROS and Conda environments, including the standalone simulation virtual environment, deactivated. In WSL, work inside the Linux filesystem. Allow several GB for the environment, cache and compiler.
+
+Install Pixi if needed. This pins the Linux x86-64 executable used for the reference build.
+
+```bash
+(
+  set -e
+  cd "$(mktemp -d)"
+  curl -fL https://github.com/prefix-dev/pixi/releases/download/v0.87.0/pixi-x86_64-unknown-linux-musl.tar.gz -o pixi.tar.gz
+  echo "8b101f60fcd7a3792e5788f92477f9e5d77ab7aa57f30ab25e244fbf7bac6aa7  pixi.tar.gz" | sha256sum -c -
+  tar -xzf pixi.tar.gz pixi
+  install -Dm755 pixi "$HOME/.local/bin/pixi"
+)
+export PATH="$HOME/.local/bin:$PATH"
+pixi --version
+```
+
+From the root of a checkout containing this workspace, run
+
+```bash
+cd ros2
+pixi install --locked
+pixi run --locked smoke
+```
+
+The smoke task builds the package, sources the overlay and starts both installed executables. Expect a zero exit code and `PASS Python 3.12 -> C++17 -> Python 3.12`. Stop here for the standard verification. To rebuild from scratch, repeat in a new checkout without the generated directories.
+
+## What passes
+
+Each invocation uses its own namespace under `/mrp/smoke`. Python publishes a fresh UUID on the relative request topic. C++ returns the same payload with the prefix `cpp17:` on the reply topic. Both messages are `std_msgs/msg/String`. Python retries during discovery. A missing or unrelated reply fails after ten seconds of wall time. The launcher stops the responder on exit.
+
+To check the failure path from the same ros2 directory, run the installed Python node without a responder. Expect exit status 1 and a timeout diagnostic.
+
+```bash
+pixi run --locked bash -c 'source install/setup.bash && ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ros2 run mrp_smoke check_exchange --timeout 1'
+```
+
+To inspect the workspace interactively, run `pixi shell`, then `source install/setup.bash` and `ros2 pkg executables mrp_smoke`. Use `exit` to leave the shell. If discovery fails, confirm local DDS traffic is permitted and remove conflicting middleware settings from the shell. Fast DDS uses localhost discovery for this check.
+
+## Reproducibility
+
+The [manifest](../ros2/pixi.toml) selects RoboStack Jazzy and conda-forge. The [lockfile](../ros2/pixi.lock) records the exact Linux package builds and hashes, including Python 3.12.16, GCC 15.3.0, rclcpp 28.1.22 and rclpy 7.1.12. ROS dependencies are declared in the [package manifest](../ros2/src/mrp_smoke/package.xml). Review any lockfile update separately and repeat the clean build. Use the locked Pixi environment for this package instead of mixing binary distributions. It does not populate /opt/ros.
+
+The simulation uses its existing pinned Python requirements separately. The repository pins MuJoCo Menagerie to `c78175e250ba36b0c131b8886bdce64eb77bb22a` for both Panda and Robotiq. From the repository root, inspect the authoritative revision with `git ls-tree HEAD external/mujoco_menagerie`. Fetch it with `git submodule update --init external/mujoco_menagerie` before running simulation regressions. Models are unnecessary for the message exchange. ROS integration with MuJoCo belongs to M04.
