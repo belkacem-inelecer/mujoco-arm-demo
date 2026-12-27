@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 for service in mathematical mathematical-headless moveit moveit-headless; do
-    docker compose config --services | grep -Fxq "$service"
+    docker compose config --services | grep -Fx "$service" >/dev/null
 done
 
 check() {
@@ -13,5 +13,13 @@ check() {
     docker compose run --rm -T --entrypoint tail "$service" -c "+$((before + 1))" \
         "/output/$service.log" | grep -Fx "$expected"
 }
-check mathematical-headless '8/8 marks PASS'
-check moveit-headless 'PASS loaded ompl_interface/OMPLPlanner'
+if (( $# == 0 )); then
+    set -- mathematical moveit
+fi
+for target in "$@"; do
+    case "$target" in
+        mathematical) check mathematical-headless '8/8 marks PASS' ;;
+        moveit) check moveit-headless 'PASS loaded ompl_interface/OMPLPlanner' ;;
+        *) echo "Unknown target $target" >&2; exit 2 ;;
+    esac
+done

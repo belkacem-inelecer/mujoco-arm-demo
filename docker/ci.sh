@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+target=${1:?Specify mathematical or moveit}
+docker compose build "$target"
+bash docker/test-compose.sh "$target"
+image="mrp-$target:local"
+docker run --rm --network none -w /opt/mrp/ros2 "$image" pixi run --locked bash run-smoke.sh
+
+if [[ $target == mathematical ]]; then
+    mounts=()
+    for file in bench.py external/mujoco_menagerie/robotiq_2f85 test_*.py; do
+        mounts+=(-v "$PWD/$file:/opt/mrp/$file:ro")
+    done
+    docker run --rm --network none "${mounts[@]}" -w /opt/mrp "$image" python -m unittest discover -v
+fi

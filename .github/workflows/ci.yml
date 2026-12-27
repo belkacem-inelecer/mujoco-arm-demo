@@ -1,0 +1,26 @@
+name: Headless CI
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [mathematical, moveit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Build and test
+        shell: bash
+        run: bash docker/ci.sh ${{ matrix.target }} 2>&1 | tee ci.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs-${{ matrix.target }}
+          path: ci.log
+          retention-days: 14
