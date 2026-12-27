@@ -64,7 +64,7 @@ pixi run --locked display inspection
 
 Both views use localhost discovery on ROS domain 68. On WSLg, prefix a display
 command with `LIBGL_ALWAYS_SOFTWARE=1` if accelerated rendering fails.
-The grid stays fixed to `link0`. Enable the TF display in RViz to inspect
+The grid stays fixed to `link0`. Choose **Add → TF** in RViz to inspect
 `hand`, `wrist` and `front`. The cameras follow MuJoCo conventions with
 positive Y up and negative Z forward.
 
