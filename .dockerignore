@@ -1,0 +1,15 @@
+**
+!requirements.txt
+!main.py
+!config/defaults.yaml
+!shared/**/*.py
+!shared/**/*.xml
+!workspaces/mathematical/**/*.py
+!ros2/pixi.toml
+!ros2/pixi.lock
+!ros2/run-smoke.sh
+!ros2/src/mrp_smoke/**
+!external/mujoco_menagerie/franka_emika_panda/panda.xml
+!external/mujoco_menagerie/franka_emika_panda/LICENSE
+!external/mujoco_menagerie/franka_emika_panda/assets/**
+**/__pycache__/
