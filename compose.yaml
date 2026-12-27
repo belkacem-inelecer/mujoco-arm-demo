@@ -1,25 +1,85 @@
+x-runtime: &runtime
+  network_mode: none
+  init: true
+  configs:
+    - source: log-run
+      target: /log-run.sh
+
 x-mathematical: &mathematical
+  <<: *runtime
   image: mrp-mathematical:local
   build:
     context: .
     dockerfile: docker/Dockerfile
     target: mathematical
-  network_mode: none
+  command: ["python", "-u", "/opt/mrp/main.py", "--snapshot"]
+
+x-moveit: &moveit
+  <<: *runtime
+  image: mrp-moveit:local
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+    target: moveit
+  command: ["pixi", "run", "--locked", "./build/check_planner"]
+
+x-display: &display
+  DISPLAY: ${DISPLAY:-:0}
+  MUJOCO_GL: glfw
+
+x-socket: &socket
+  type: bind
+  source: /tmp/.X11-unix
+  target: /tmp/.X11-unix
+  read_only: true
+  bind:
+    create_host_path: false
 
 services:
   mathematical:
     <<: *mathematical
+    entrypoint: ["bash", "/log-run.sh", "mathematical"]
     command: ["python", "-u", "/opt/mrp/main.py"]
     environment:
-      DISPLAY: ${DISPLAY:-:0}
-      MUJOCO_GL: glfw
+      <<: *display
+      ROS_DOMAIN_ID: ${MATH_ROS_DOMAIN_ID:-30}
     volumes:
-      - type: bind
-        source: /tmp/.X11-unix
-        target: /tmp/.X11-unix
-        read_only: true
-        bind:
-          create_host_path: false
+      - math-output:/output
+      - *socket
 
   mathematical-headless:
     <<: *mathematical
+    entrypoint: ["bash", "/log-run.sh", "mathematical-headless"]
+    environment:
+      ROS_DOMAIN_ID: ${MATH_ROS_DOMAIN_ID:-30}
+    volumes:
+      - math-headless-output:/output
+
+  moveit:
+    <<: *moveit
+    entrypoint: ["bash", "/log-run.sh", "moveit"]
+    command: ["bash", "-ec", "pixi run --locked ./build/check_planner && exec /opt/simulation/bin/python /opt/mrp/preview.py"]
+    environment:
+      <<: *display
+      ROS_DOMAIN_ID: ${MOVEIT_ROS_DOMAIN_ID:-31}
+    volumes:
+      - moveit-output:/output
+      - *socket
+
+  moveit-headless:
+    <<: *moveit
+    entrypoint: ["bash", "/log-run.sh", "moveit-headless"]
+    environment:
+      ROS_DOMAIN_ID: ${MOVEIT_ROS_DOMAIN_ID:-31}
+    volumes:
+      - moveit-headless-output:/output
+
+configs:
+  log-run:
+    file: ./docker/log-run.sh
+
+volumes:
+  math-output:
+  math-headless-output:
+  moveit-output:
+  moveit-headless-output:

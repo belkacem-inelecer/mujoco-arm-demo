@@ -12,7 +12,7 @@ docker build --target moveit -f docker/Dockerfile -t mrp-moveit:local .
 docker run --rm --network none mrp-moveit:local
 ```
 
-Expect `PASS loaded ompl_interface/OMPLPlanner` and exit code zero. Run `bash docker/test-moveit.sh` to check that the mathematical workspace and its launcher are absent and verify the plugin offline. The [mathematical image](../../docs/DOCKER_MATHEMATICAL.md) remains the default Dockerfile target. Compose currently launches the mathematical services only.
+Expect `PASS loaded ompl_interface/OMPLPlanner` and exit code zero. Run `bash docker/test-moveit.sh` to check that the mathematical workspace and its launcher are absent and verify the plugin offline. The [mathematical image](../../docs/DOCKER_MATHEMATICAL.md) remains the default Dockerfile target. [Compose](../../docs/COMPOSE.md) offers the same check and a graphical scene preview.
 
 ## How the check works
 

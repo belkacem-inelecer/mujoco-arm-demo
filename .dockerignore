@@ -17,3 +17,4 @@
 !workspaces/moveit/pixi.lock
 !workspaces/moveit/CMakeLists.txt
 !workspaces/moveit/check_planner.cpp
+!workspaces/moveit/preview.py
