@@ -1,5 +1,7 @@
 # Configure a standalone inspection
 
+The eight-mark PASS rule in the project README describes the default fixture. With a custom configuration, PASS requires the count selected by `task.expected_marks`.
+
 Install the updated requirements, including PyYAML, in the project environment. Use [the defaults](../config/defaults.yaml) as a reference. Keep custom settings in a separate YAML file. For example, save the following as `trial.yaml`.
 
 ```yaml
@@ -44,7 +46,7 @@ A run uses immutable settings. Editing a YAML file affects only subsequent launc
 | scene.marks | Number of equally spaced fixture positions, 1–20. Larger counts would overlap the 28 mm pads on a 91 mm radius. |
 | scene.missing_mark | Boolean. Omit paint on the first position. |
 | task.camera_frame | Only wrist is supported for this detector. |
-| task.dwell | Capture time measured from cycle start, between travel and period minus travel inclusive. |
+| task.dwell | Capture time measured from cycle start, between travel and period minus travel inclusive. Capture uses the nearest simulation tick, including during live display. |
 | task.expected_marks | Integer from 1 to 20 used for both the verdict and live overlay. |
 
 These checks constrain the commanded positions. They do not guarantee collision clearance, tracking accuracy or velocity limits. Use simulation only. The existing [regression checks](REGRESSION_BASELINE.md) still exercise the original defaults. Run `python -m unittest -v test_configuration` for override, replay, validation and immutability tests.

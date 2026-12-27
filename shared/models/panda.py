@@ -21,11 +21,11 @@ def validate_motion(model, controller):
     if controller.travel < model.opt.timestep:
         raise ValueError("controller.travel must span at least one simulation step")
     home = model.key("home").ctrl
-    for index in (2, 4, 6):
+    for index, offset in controller.joint_offsets():
         field = f"joint{index}_offset"
         actuator = model.actuator(f"actuator{index}")
         start = home[actuator.id]
-        end = start + getattr(controller, field)
+        end = start + offset
         for low, high in (model.joint(f"joint{index}").range, actuator.ctrlrange):
             if not (low <= start <= high and low <= end <= high):
                 raise ValueError(f"controller.{field} exceeds Panda limits [{low}, {high}] rad")

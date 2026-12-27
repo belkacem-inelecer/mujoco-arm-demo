@@ -1,14 +1,12 @@
 """Verify startup settings through the standalone inspection command."""
-import os
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 import unittest
 
 import yaml
 
-from test_inspection import MAIN
+from test_inspection import MAIN, launch_snapshot
 
 
 class ConfigurationTests(unittest.TestCase):
@@ -18,13 +16,7 @@ class ConfigurationTests(unittest.TestCase):
         self.directory = Path(temp.name)
 
     def launch(self, *options: str) -> subprocess.CompletedProcess[str]:
-        env = os.environ.copy()
-        if sys.platform == "linux" and not env.get("DISPLAY"):
-            env.setdefault("MUJOCO_GL", "egl")
-        return subprocess.run(
-            [sys.executable, MAIN, "--snapshot", *options],
-            cwd=self.directory, env=env, capture_output=True, text=True, timeout=60,
-        )
+        return launch_snapshot(MAIN, self.directory, *options)
 
     def test_reproducible_overrides(self) -> None:
         (self.directory / "fixture.yaml").write_text(
@@ -75,3 +67,10 @@ class ConfigurationTests(unittest.TestCase):
         result = self.launch("--config", "ambiguous.yaml")
         self.assertEqual(result.returncode, 2)
         self.assertIn("duplicate", result.stderr)
+
+    def test_live_batch_stops_inside_short_hold(self) -> None:
+        from shared.simulation.stepping import steps_until_capture
+
+        # The 80 ms live batch would cross the entire 3.00–3.02 s hold.
+        self.assertEqual(steps_until_capture(2.96, 3.01, 0.002, 40), 25)
+        self.assertEqual(steps_until_capture(2.80, 3.01, 0.002, 40), 40)

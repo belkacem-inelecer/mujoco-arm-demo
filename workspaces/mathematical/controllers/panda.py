@@ -14,7 +14,6 @@ def control(data, settings=DEFAULT.controller):
     u = min(1., phase / settings.travel, (settings.period - phase) / settings.travel)
     blend = u**3 * (10 - 15*u + 6*u*u)
     home = data.model.key("home").ctrl
-    offsets = (settings.joint2_offset, settings.joint4_offset, settings.joint6_offset)
-    for index, offset in zip((2, 4, 6), offsets):
+    for index, offset in settings.joint_offsets():
         actuator = data.actuator(f"actuator{index}")
         actuator.ctrl[0] = home[actuator.id] + offset * blend

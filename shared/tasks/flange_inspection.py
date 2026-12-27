@@ -13,7 +13,7 @@ import mujoco.viewer
 from shared.configuration import DEFAULT, record, resolve
 from shared.models.panda import MODEL, initialize, validate_motion
 from shared.scenes.cell import build
-from shared.simulation.stepping import advance
+from shared.simulation.stepping import advance, steps_until_capture
 from shared.vision.camera import snapshot, count_marks
 
 
@@ -76,8 +76,9 @@ def run(control):
         steps = max(1, round((.08 if live else 1 / 60) / model.opt.timestep))
         while viewer.is_running():
             start = time.monotonic()
-            advance(model, data, steps, control)
-            if data.time >= next_check:
+            batch = steps_until_capture(data.time, next_check, model.opt.timestep, steps)
+            advance(model, data, batch, control)
+            if data.time + model.opt.timestep / 2 >= next_check:
                 sensor.update_scene(data, camera=settings.task.camera_frame)
                 count = count_marks(sensor.render())
                 print(verdict(count, expected), flush=True)
@@ -87,4 +88,4 @@ def run(control):
                 break
             if args.seconds and data.time >= args.seconds:
                 break
-            time.sleep(max(0, steps * model.opt.timestep - (time.monotonic() - start)))
+            time.sleep(max(0, batch * model.opt.timestep - (time.monotonic() - start)))

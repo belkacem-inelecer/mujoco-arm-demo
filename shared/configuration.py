@@ -23,6 +23,9 @@ class Controller:
     joint4_offset: float
     joint6_offset: float
 
+    def joint_offsets(self) -> tuple[tuple[int, float], ...]:
+        return ((2, self.joint2_offset), (4, self.joint4_offset), (6, self.joint6_offset))
+
 
 @dataclass(frozen=True)
 class Scene:
