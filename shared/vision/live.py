@@ -6,6 +6,8 @@ import time
 import ctypes
 import sys
 
+from shared.configuration import DEFAULT
+
 # Optional local Ubuntu libraries for minimal WSL installations.
 _lib = Path(sys.prefix) / "qtdeps/usr/lib/x86_64-linux-gnu"
 if _lib.is_dir():
@@ -19,11 +21,12 @@ FPS = 12.5
 
 
 class LiveFeeds:
-    def __init__(self, record):
+    def __init__(self, record, expected_marks=DEFAULT.task.expected_marks):
         """
         - Prepare frame counters and the display timer.
         - Choose a timestamped output folder if recording is enabled.
         """
+        self.expected_marks = expected_marks
         self.writers = {}
         self.frames = 0
         self.rate = 0
@@ -79,7 +82,7 @@ class LiveFeeds:
                     marks = find_marks(rgb)
                     for x, y, w, h in marks:
                         cv2.rectangle(frame, (x-3, y-3), (x+w+3, y+h+3), (60, 240, 80), 2)
-                    label += f"   Visible marks: {len(marks)}/8"
+                    label += f"   Visible marks: {len(marks)}/{self.expected_marks}"
                 cv2.rectangle(frame, (0, 450), (640, 480), (35, 25, 15), -1)
                 cv2.putText(frame, label, (12, 471), cv2.FONT_HERSHEY_SIMPLEX, .6,
                             (255, 255, 255), 1, cv2.LINE_AA)

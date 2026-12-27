@@ -8,9 +8,9 @@ the source tree, then select a function's definition to read its implementation.
 
 1. The launcher loads the Panda workcell and resets the arm to its home pose.
 2. The controller sets targets for joints 2, 4 and 6 before each physics step.
-3. At 3.5 simulated seconds the wrist camera checks the flange. The detector
+3. By default, at 3.5 simulated seconds the wrist camera checks the flange. The detector
    groups orange pixels into isolated regions and filters by size.
-4. Eight accepted regions produce PASS. Any other count produces REVIEW.
+4. By default, eight accepted regions produce PASS. Any other count produces REVIEW.
    The verdict measures visible marks only and cannot establish bolt torque.
 
 Search for @c control for the joint equations, @c find_marks for the detector,

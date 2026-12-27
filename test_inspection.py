@@ -10,19 +10,23 @@ import unittest
 MAIN = Path(__file__).resolve().with_name("main.py")
 
 
-def run_snapshot(main: Path, *options: str) -> str:
+def launch_snapshot(main: Path, output: Path, *options: str) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     if sys.platform == "linux" and not env.get("DISPLAY"):
         env.setdefault("MUJOCO_GL", "egl")
+    return subprocess.run(
+        [sys.executable, main, "--snapshot", *options],
+        cwd=output,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+
+
+def run_snapshot(main: Path, *options: str) -> str:
     with tempfile.TemporaryDirectory() as output:
-        result = subprocess.run(
-            [sys.executable, main, "--snapshot", *options],
-            cwd=output,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
+        result = launch_snapshot(main, Path(output), *options)
         if result.returncode:
             raise AssertionError(result.stderr)
         return result.stdout.strip()

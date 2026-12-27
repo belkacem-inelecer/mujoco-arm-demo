@@ -4,8 +4,10 @@ from pathlib import Path
 
 import mujoco as mj
 
+from shared.configuration import DEFAULT
 
-def build(missing_mark=False):
+
+def build(missing_mark=False, marks=DEFAULT.scene.marks):
     """
     - Load the workcell and add the hardware and wrist camera.
     - Omit one paint mark if missing_mark is true.
@@ -50,8 +52,8 @@ def build(missing_mark=False):
         roller.quat = [.707107, 0, .707107, 0]
 
     nest = spec.body("nest")
-    for i in range(8):
-        angle = tau*i/8
+    for i in range(marks):
+        angle = tau*i/marks
         x, y = .091*cos(angle), .091*sin(angle)
         cylinder(nest, [x, y, .134], .014, .004, "frame")
         cylinder(nest, [x, y, .143], .010, .005, "rubber")

@@ -12,7 +12,7 @@ class WorkspaceTests(unittest.TestCase):
         root = Path(__file__).resolve().parent
         with tempfile.TemporaryDirectory() as temp:
             project = Path(temp)
-            for name in ("shared", "workspaces/mathematical"):
+            for name in ("config", "shared", "workspaces/mathematical"):
                 shutil.copytree(root / name, project / name)
             (project / "external").symlink_to(root / "external", target_is_directory=True)
             shutil.copy(root / "main.py", project)

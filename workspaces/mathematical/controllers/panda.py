@@ -1,17 +1,19 @@
-"""Eight-second inspection cycle with smooth approach, dwell and retreat."""
-DWELL = 3.5
-PERIOD = 8.0
+"""Configurable inspection cycle with smooth approach, dwell and retreat."""
+from shared.configuration import DEFAULT
+
+DWELL = DEFAULT.task.dwell
+PERIOD = DEFAULT.controller.period
 
 
-def control(data):
+def control(data, settings=DEFAULT.controller):
     """
     - Use simulation time to approach, pause, and retreat.
     - Set three joint targets to keep the wrist camera pointing down.
     """
-    phase = data.time % PERIOD
-    u = min(1., phase / 3, (PERIOD - phase) / 3)
+    phase = data.time % settings.period
+    u = min(1., phase / settings.travel, (settings.period - phase) / settings.travel)
     blend = u**3 * (10 - 15*u + 6*u*u)
-    # Keep the optical axis vertical while lowering the hand.
-    data.actuator("actuator2").ctrl[0] = .15 * blend
-    data.actuator("actuator4").ctrl[0] = -1.57079 - .36 * blend
-    data.actuator("actuator6").ctrl[0] = 1.57079 + .51 * blend
+    home = data.model.key("home").ctrl
+    for index, offset in settings.joint_offsets():
+        actuator = data.actuator(f"actuator{index}")
+        actuator.ctrl[0] = home[actuator.id] + offset * blend
