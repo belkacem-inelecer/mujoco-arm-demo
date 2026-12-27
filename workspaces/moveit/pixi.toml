@@ -1,0 +1,18 @@
+[workspace]
+name = "mrp-moveit"
+channels = ["robostack-jazzy", "conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+python = "3.12.*"
+ros-jazzy-moveit-planners-ompl = "*"
+ros-jazzy-pluginlib = "*"
+ros-jazzy-moveit-core = "*"
+ros-jazzy-rmw-fastrtps-cpp = "*"
+ros-jazzy-ament-cmake = "*"
+cmake = ">=3.22,<4"
+cxx-compiler = "*"
+make = "*"
+
+[tasks]
+build = "cmake -S . -B build && cmake --build build"
