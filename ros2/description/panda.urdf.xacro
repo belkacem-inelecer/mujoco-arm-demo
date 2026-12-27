@@ -1,0 +1,50 @@
+<robot name="panda" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="profile" value="${xacro.load_yaml('$(arg profile)')}"/>
+  <xacro:macro name="mesh" params="file">
+    <visual>
+      <geometry><mesh filename="$(arg assets)/${file}"/></geometry>
+      <material name="ivory"/>
+    </visual>
+  </xacro:macro>
+  <material name="ivory"><color rgba="0.88 0.90 0.94 1"/></material>
+  <link name="link0"><xacro:mesh file="link0.stl"/></link>
+  <xacro:macro name="arm" params="i xyz roll">
+    <xacro:property name="row" value="${profile.joints[i-1]}"/>
+    <link name="link${i}">
+      <xacro:unless value="${i == 5}"><xacro:mesh file="link${i}.stl"/></xacro:unless>
+      <xacro:if value="${i == 5}">
+        <xacro:mesh file="link5_0.obj"/><xacro:mesh file="link5_1.obj"/><xacro:mesh file="link5_2.obj"/>
+      </xacro:if>
+    </link>
+    <joint name="${row[0]}" type="revolute">
+      <parent link="link${i-1}"/><child link="link${i}"/>
+      <origin xyz="${xyz}" rpy="${roll} 0 0"/><axis xyz="0 0 1"/>
+      <limit lower="${row[2]}" upper="${row[3]}" effort="${87 if i &lt; 5 else 12}" velocity="${2.175 if i &lt; 5 else 2.61}"/>
+    </joint>
+  </xacro:macro>
+  <xacro:arm i="1" xyz="0 0 0.333" roll="0"/>
+  <xacro:arm i="2" xyz="0 0 0" roll="${-pi/2}"/>
+  <xacro:arm i="3" xyz="0 -0.316 0" roll="${pi/2}"/>
+  <xacro:arm i="4" xyz="0.0825 0 0" roll="${pi/2}"/>
+  <xacro:arm i="5" xyz="-0.0825 0.384 0" roll="${-pi/2}"/>
+  <xacro:arm i="6" xyz="0 0 0" roll="${pi/2}"/>
+  <xacro:arm i="7" xyz="0.088 0 0" roll="${pi/2}"/>
+
+  <xacro:macro name="fixed" params="parent child xyz rpy:='0 0 0'">
+    <joint name="${parent}_to_${child}" type="fixed">
+      <parent link="${parent}"/><child link="${child}"/><origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+  </xacro:macro>
+  <link name="hand"><xacro:mesh file="hand.stl"/></link>
+  <xacro:fixed parent="link7" child="hand" xyz="0 0 0.107" rpy="0 0 ${-pi/4}"/>
+  <xacro:macro name="finger" params="side y yaw">
+    <link name="${side}_finger"><xacro:mesh file="finger_0.obj"/><xacro:mesh file="finger_1.obj"/></link>
+    <xacro:fixed parent="hand" child="${side}_finger" xyz="0 ${y} 0.0584" rpy="0 0 ${yaw}"/>
+  </xacro:macro>
+  <xacro:finger side="left" y="0.04" yaw="0"/>
+  <xacro:finger side="right" y="-0.04" yaw="${pi}"/>
+  <!-- Camera frames follow MuJoCo (+Y up, -Z viewing direction). -->
+  <link name="wrist"/><link name="front"/>
+  <xacro:fixed parent="${profile.tool}" child="wrist" xyz="${profile.offset[0]} ${profile.offset[1]} ${profile.offset[2]}" rpy="${pi} 0 0"/>
+  <xacro:fixed parent="${profile.base}" child="front" xyz="2.04 -2.75 1.74" rpy="1.063599 0 0.577465"/>
+</robot>

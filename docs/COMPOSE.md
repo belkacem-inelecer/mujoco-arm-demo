@@ -33,7 +33,7 @@ Substitute the same service name in both places to inspect another log. Volumes 
 
 ```bash
 docker compose build mathematical moveit
-bash docker/test-compose.sh
+bash tests/docker/test-compose.sh
 ```
 
 The test checks both one-shot outputs and reads the logs in replacement containers.
@@ -57,7 +57,7 @@ loading. Add future suites to the target matrix and dispatch them in
 
 Download `logs-mathematical` or `logs-moveit` from the Actions run for 14 days.
 To verify failure propagation in a disposable checkout, add a file named
-`test_ci_failure.py` containing `raise RuntimeError("CI failure fixture")`.
+`tests/test_ci_failure.py` containing `raise RuntimeError("CI failure fixture")`.
 Run `set -o pipefail` in Bash followed by
 `bash docker/ci.sh mathematical 2>&1 | tee ci.log`. Expect a nonzero exit
 and the fixture error in the log. Discard the fixture before submitting.

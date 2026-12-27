@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 
-MAIN = Path(__file__).resolve().with_name("main.py")
+MAIN = Path(__file__).resolve().parents[1] / "main.py"
 
 
 def launch_snapshot(main: Path, output: Path, *options: str) -> subprocess.CompletedProcess[str]:

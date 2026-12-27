@@ -14,7 +14,7 @@ This independent exercise uses the Menagerie gripper without the Panda. For a sp
 python bench.py --view       # watch a 40 mm reference test
 python bench.py --repeat 5   # run 20 headless cycles
 python bench.py --missing    # intentionally fail the 40 mm test
-python -m unittest test_bench
+python -m unittest tests.test_bench
 ```
 
 Each run replaces bench_results.csv and exits with code 1 if any check fails. The bench opens, closes on a fixed gauge (or empty space), then reopens. It estimates gap from simulated pad positions, averaging the last 100 ms of each phase. Detection requires a gap above 3 mm and simulated actuator effort above 1. The effort is not a calibrated fingertip force.

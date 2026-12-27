@@ -1,0 +1,18 @@
+<robot name="panda" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="profile" value="${xacro.load_yaml('$(arg profile)')}"/>
+  <xacro:property name="c" value="${xacro.load_yaml('$(arg defaults)').controller}"/>
+  <group name="panda_arm"><chain base_link="${profile.base}" tip_link="${profile.tool}"/></group>
+  <xacro:macro name="pose" params="name scale">
+    <group_state name="${name}" group="panda_arm">
+      <joint name="${profile.joints[0][0]}" value="0"/>
+      <joint name="${profile.joints[1][0]}" value="${scale*c.joint2_offset}"/>
+      <joint name="${profile.joints[2][0]}" value="0"/>
+      <joint name="${profile.joints[3][0]}" value="${-1.57079 + scale*c.joint4_offset}"/>
+      <joint name="${profile.joints[4][0]}" value="0"/>
+      <joint name="${profile.joints[5][0]}" value="${1.57079 + scale*c.joint6_offset}"/>
+      <joint name="${profile.joints[6][0]}" value="-0.7853"/>
+    </group_state>
+  </xacro:macro>
+  <xacro:pose name="home" scale="0"/>
+  <xacro:pose name="inspection" scale="1"/>
+</robot>

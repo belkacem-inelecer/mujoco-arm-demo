@@ -6,7 +6,7 @@ import unittest
 
 import yaml
 
-from test_inspection import MAIN, launch_snapshot
+from tests.test_inspection import MAIN, launch_snapshot
 
 
 class ConfigurationTests(unittest.TestCase):
