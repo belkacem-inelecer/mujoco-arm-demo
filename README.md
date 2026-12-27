@@ -39,7 +39,7 @@ Both services use the same [mathematical image](docs/DOCKER_MATHEMATICAL.md). Th
 
 ## Native Python
 
-For development on Ubuntu 24.04, use Python 3.12 with the venv module and an OpenGL renderer. From the repository root with the robot models checked out, run
+For development on Ubuntu 24.04, use Python 3.12 with the venv module, an OpenGL renderer and a graphical display for the viewer. For a headless run, use the Compose quick start above. From the repository root with the robot models checked out, run
 
 ```bash
 python3 -m venv .venv

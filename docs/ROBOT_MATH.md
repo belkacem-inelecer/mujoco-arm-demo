@@ -4,9 +4,9 @@ The equations use `W` for the MuJoCo world frame, `H` for the robot hand, `C` fo
 
 | Topic | Equation or operation | Where it is in this project |
 | --- | --- | --- |
-| Forward kinematics | `T_WH = FK(q)` gives hand pose from joint positions. | MuJoCo updates poses through `mj_forward()` in [shared/models/panda.py](../shared/models/panda.py) and [camera utilities](../shared/vision/camera.py). Geometry and joints come from [panda.xml](../external/mujoco_menagerie/franka_emika_panda/panda.xml). |
+| Forward kinematics | `T_WH = FK(q)` gives hand pose from joint positions. | MuJoCo updates poses through `mj_forward()` in [shared/models/panda.py](../shared/models/panda.py) and [camera utilities](../shared/vision/camera.py). Geometry and joints come from [panda.xml](https://github.com/google-deepmind/mujoco_menagerie/blob/c78175e250ba36b0c131b8886bdce64eb77bb22a/franka_emika_panda/panda.xml). |
 | Inverse kinematics | Solve `FK(q) ≈ T_WH_target` for joint positions. | The [mathematical controller](../workspaces/mathematical/controllers/panda.py) uses preset joint targets. |
-| Forward dynamics | `M(q) q̈ + h(q, q̇) = τ`. Given applied controls and forces, compute motion. | MuJoCo runs this during `mj_step()` in [shared/simulation/stepping.py](../shared/simulation/stepping.py). Actuators are defined in [panda.xml](../external/mujoco_menagerie/franka_emika_panda/panda.xml). |
+| Forward dynamics | `M(q) q̈ + h(q, q̇) = τ`. Given applied controls and forces, compute motion. | MuJoCo runs this during `mj_step()` in [shared/simulation/stepping.py](../shared/simulation/stepping.py). Actuators are defined in [panda.xml](https://github.com/google-deepmind/mujoco_menagerie/blob/c78175e250ba36b0c131b8886bdce64eb77bb22a/franka_emika_panda/panda.xml). |
 | Inverse dynamics | `τ = M(q) q̈ + h(q, q̇)`. Given desired motion, compute required forces. | **Not used.** MuJoCo provides `mj_inverse()`. |
 | Hand to wrist camera | `T_WC = T_WH T_HC`. Compose the hand pose with the camera mount pose. | The mount transform `T_HC` is specified in [scene builder](../shared/scenes/cell.py). MuJoCo updates the camera world pose. |
 | World point to camera point | `p_C = R_WCᵀ (p_W − t_WC)`. | **No explicit conversion function.** MuJoCo provides camera position and rotation in `data.cam_xpos` and `data.cam_xmat`. |
