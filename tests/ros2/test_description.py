@@ -3,7 +3,7 @@ import unittest
 
 from xml.etree import ElementTree as ET
 
-from display import ROOT, description, display
+from description.display import ROOT, description, display
 
 
 class DescriptionTests(unittest.TestCase):

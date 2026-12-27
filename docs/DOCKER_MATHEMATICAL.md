@@ -7,7 +7,7 @@ Build on a Linux x86-64 Docker Engine or Docker Desktop with Linux containers an
 ```bash
 git submodule update --init external/mujoco_menagerie
 docker build --no-cache --target mathematical -f docker/Dockerfile -t mrp-mathematical:local .
-bash docker/test-mathematical.sh
+bash tests/docker/test-mathematical.sh
 ```
 
 The image uses the checked-out Panda model. Run the submodule command before building to select the project revision. The build needs network access for Ubuntu packages, the verified Pixi binary, locked ROS packages and pinned Python requirements. Omit `--no-cache` for incremental builds.

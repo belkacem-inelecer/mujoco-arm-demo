@@ -4,12 +4,12 @@ import shutil
 import tempfile
 import unittest
 
-from test_inspection import run_snapshot
+from tests.test_inspection import run_snapshot
 
 
 class WorkspaceTests(unittest.TestCase):
     def test_mathematical_only(self) -> None:
-        root = Path(__file__).resolve().parent
+        root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as temp:
             project = Path(temp)
             for name in ("config", "shared", "workspaces/mathematical"):

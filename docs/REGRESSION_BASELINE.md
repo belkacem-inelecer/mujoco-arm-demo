@@ -10,8 +10,8 @@ git submodule update --init
 With a full model checkout, skip the sparse-checkout command. Run the checks independently to isolate failures.
 
 ```bash
-python -m unittest -v test_inspection
-python -m unittest -v test_bench
+python -m unittest -v tests.test_inspection
+python -m unittest -v tests.test_bench
 python -m unittest discover -v
 ```
 
@@ -26,4 +26,4 @@ All four test methods should pass. The two fault cases succeed when the program 
 
 The inspection tests launch the real snapshot command in a fresh temporary directory per case. They exercise the preset motion, rendering, detection and printed verdict at 3.5 simulated seconds. They leave the repository images untouched. Continuous viewer timing and future ROS execution require separate checks.
 
-On Linux without DISPLAY, the tests default to EGL. A working rendering backend is required. To select another installed backend such as OSMesa, run `MUJOCO_GL=osmesa python -m unittest -v test_inspection`. Rendering errors fail the test and include the subprocess diagnostics.
+On Linux without DISPLAY, the tests default to EGL. A working rendering backend is required. To select another installed backend such as OSMesa, run `MUJOCO_GL=osmesa python -m unittest -v tests.test_inspection`. Rendering errors fail the test and include the subprocess diagnostics.

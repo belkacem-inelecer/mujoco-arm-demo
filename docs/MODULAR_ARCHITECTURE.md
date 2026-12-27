@@ -16,4 +16,4 @@ The launcher selects one workspace. Shared code accepts the controller as an arg
 
 The original Python modules re-export their public controller, scene and vision functions during migration. Keep the basic arm and independent gripper commands unchanged. After both ROS modes pass inspection parity, T27 preserves the standalone reference as an educational example.
 
-Run `python -m unittest -v test_workspaces` to exercise a mathematical-only checkout without the MoveIt workspace or compatibility modules. See the [regression guide](REGRESSION_BASELINE.md) for model and rendering prerequisites.
+Run `python -m unittest -v tests.test_workspaces` to exercise a mathematical-only checkout without the MoveIt workspace or compatibility modules. See the [regression guide](REGRESSION_BASELINE.md) for model and rendering prerequisites.

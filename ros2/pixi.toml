@@ -27,5 +27,5 @@ ros-jazzy-srdfdom = ">=2.0.7,<3"
 [tasks]
 build = "colcon build --base-paths src --packages-select mrp_smoke"
 smoke = { cmd = "bash run-smoke.sh", depends-on = ["build"] }
-test-description = { cmd = "python -m unittest discover -s description", env = { ROS_AUTOMATIC_DISCOVERY_RANGE = "LOCALHOST", ROS_DOMAIN_ID = "69" } }
+test-description = { cmd = "python -m unittest discover -s ../tests/ros2", env = { ROS_AUTOMATIC_DISCOVERY_RANGE = "LOCALHOST", ROS_DOMAIN_ID = "69" } }
 display = { cmd = "python description/display.py", env = { ROS_AUTOMATIC_DISCOVERY_RANGE = "LOCALHOST", ROS_DOMAIN_ID = "68" } }
