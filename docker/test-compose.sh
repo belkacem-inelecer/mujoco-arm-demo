@@ -9,7 +9,11 @@ check() {
     before=$(docker compose run --rm -T --entrypoint bash "$service" -ec '
         if [[ -f "$1" ]]; then wc -c < "$1"; else echo 0; fi
     ' bash "/output/$service.log")
-    docker compose run --rm -T "$service" | grep -Fx "$expected"
+    docker compose run --rm -T "$service" | awk -v expected="$expected" '
+        { print }
+        $0 == expected { found = 1 }
+        END { exit !found }
+    '
     docker compose run --rm -T --entrypoint tail "$service" -c "+$((before + 1))" \
         "/output/$service.log" | grep -Fx "$expected"
 }

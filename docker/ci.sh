@@ -4,7 +4,7 @@ target=${1:?Specify mathematical or moveit}
 docker compose build "$target"
 bash docker/test-compose.sh "$target"
 image="mrp-$target:local"
-docker run --rm --network none -w /opt/mrp/ros2 "$image" pixi run --locked bash run-smoke.sh
+bash "docker/test-$target.sh" "$image"
 
 if [[ $target == mathematical ]]; then
     mounts=()
@@ -12,4 +12,6 @@ if [[ $target == mathematical ]]; then
         mounts+=(-v "$PWD/$file:/opt/mrp/$file:ro")
     done
     docker run --rm --network none "${mounts[@]}" -w /opt/mrp "$image" python -m unittest discover -v
+else
+    docker run --rm --network none -w /opt/mrp/ros2 "$image" pixi run --locked bash run-smoke.sh
 fi
