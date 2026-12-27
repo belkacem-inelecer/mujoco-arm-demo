@@ -1,0 +1,17 @@
+robot:
+  name: panda
+  angle_unit: rad
+controller:
+  time_unit: s
+  travel: 3.0
+  period: 8.0
+  joint2_offset: 0.15
+  joint4_offset: -0.36
+  joint6_offset: 0.51
+scene:
+  marks: 8
+  missing_mark: false
+task:
+  camera_frame: wrist
+  dwell: 3.5
+  expected_marks: 8
