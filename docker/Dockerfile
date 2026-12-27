@@ -12,6 +12,7 @@ COPY ros2/pixi.toml ros2/pixi.lock ./
 RUN pixi install --locked && rm -rf /root/.cache/rattler
 COPY ros2/src/ src/
 COPY ros2/run-smoke.sh .
+COPY ros2/description/ description/
 RUN pixi run --locked build
 WORKDIR /opt/mrp
 COPY requirements.txt .

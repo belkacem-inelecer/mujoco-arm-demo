@@ -7,6 +7,7 @@ image="mrp-$target:local"
 bash "docker/test-$target.sh" "$image"
 
 if [[ $target == mathematical ]]; then
+    docker run --rm --network none -w /opt/mrp/ros2 "$image" pixi run --locked test-description
     mounts=()
     for file in bench.py external/mujoco_menagerie/robotiq_2f85 test_*.py; do
         mounts+=(-v "$PWD/$file:/opt/mrp/$file:ro")

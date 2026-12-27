@@ -48,3 +48,36 @@ To inspect the workspace interactively, run `pixi shell`, then `source install/s
 The [manifest](../ros2/pixi.toml) selects RoboStack Jazzy and conda-forge. The [lockfile](../ros2/pixi.lock) records the exact Linux package builds and hashes, including Python 3.12.16, GCC 15.3.0, rclcpp 28.1.22 and rclpy 7.1.12. ROS dependencies are declared in the [package manifest](../ros2/src/mrp_smoke/package.xml). Review any lockfile update separately and repeat the clean build. Use the locked Pixi environment for this package instead of mixing binary distributions. It does not populate /opt/ros.
 
 The simulation uses its existing pinned Python requirements separately. The repository pins MuJoCo Menagerie to `c78175e250ba36b0c131b8886bdce64eb77bb22a` for both Panda and Robotiq. From the repository root, inspect the authoritative revision with `git ls-tree HEAD external/mujoco_menagerie`. Fetch it with `git submodule update --init external/mujoco_menagerie` before running simulation regressions. Models are unnecessary for the message exchange. ROS integration with MuJoCo belongs to M04.
+
+## View the Panda in RViz2
+
+From the repository root, initialize the pinned model assets and open one pose
+at a time. Close the first window before starting the next command.
+
+```bash
+git submodule update --init external/mujoco_menagerie
+cd ros2
+pixi install --locked
+pixi run --locked display home
+pixi run --locked display inspection
+```
+
+Both views use localhost discovery on ROS domain 68. On WSLg, prefix a display
+command with `LIBGL_ALWAYS_SOFTWARE=1` if accelerated rendering fails.
+The grid stays fixed to `link0`. Enable the TF display in RViz to inspect
+`hand`, `wrist` and `front`. The cameras follow MuJoCo conventions with
+positive Y up and negative Z forward.
+
+The [URDF macro](../ros2/description/panda.urdf.xacro) uses the installed
+Panda profile and Menagerie meshes. The [SRDF macro](../ros2/description/panda.srdf.xacro)
+defines the `panda_arm` chain from `link0` to `hand`. Home uses the pinned
+MJCF keyframe values. Inspection adds the default controller offsets.
+The fingers stay open. This static viewer publishes `/joint_states` and
+exposes `robot_description_semantic` on `/mrp_pose`.
+`robot_state_publisher` provides `/robot_description`, `/tf` and `/tf_static`.
+It sends no actuator commands. Collision planning and live simulation
+synchronization are outside this viewer.
+
+From `ros2/`, run `pixi run --locked test-description` without a display.
+The tests use domain 69, parse both descriptions and require all links to
+resolve from `link0` in both states within 15 seconds per state.
