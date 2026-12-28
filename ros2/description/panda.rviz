@@ -25,6 +25,20 @@ Visualization Manager:
       Name: TF
       Enabled: false
       Marker Scale: 0.2
+    - Class: rviz_default_plugins/Image
+      Name: Front image
+      Enabled: false
+      Topic:
+        Value: /front/image_raw
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+    - Class: rviz_default_plugins/Image
+      Name: Wrist image
+      Enabled: false
+      Topic:
+        Value: /wrist/image_raw
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
   Tools:
     - Class: rviz_default_plugins/Interact
     - Class: rviz_default_plugins/MoveCamera

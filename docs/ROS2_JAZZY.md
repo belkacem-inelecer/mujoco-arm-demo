@@ -163,3 +163,38 @@ Enable TF in the RViz Displays panel to inspect the frames.
   Their `front_optical` and `wrist_optical` children share the same origins
   with X right, Y down and Z forward. The change flips local Y and Z, a
   half-turn around camera X. Camera images are a separate feature.
+
+## View the front and wrist cameras
+
+From the repository root, run the live cell and enable **Front image** and
+**Wrist image** in the RViz Displays panel. Add `gui:=true` to see MuJoCo too.
+
+```bash
+cd ros2
+export ROS_DOMAIN_ID=74 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+pixi run --locked ros2 launch simulation.launch.py rviz:=true
+```
+
+| Image topic | Optical frame | View |
+| --- | --- | --- |
+| `/front/image_raw` | `front_optical` | Fixed external view |
+| `/wrist/image_raw` | `wrist_optical` | Hand-mounted view |
+
+Each subscribed camera publishes `sensor_msgs/msg/Image` at 10 Hz of simulation
+time, using reliable, volatile delivery with a one-frame queue. Images are
+640 × 480 RGB8 with 1,920 bytes per row. Both views use the same physics
+timestamp as the corresponding joint state and clock sample. Rendering is
+synchronous and may slow wall-time playback. Reset restarts the capture schedule.
+
+To inspect a message in a second terminal, use the same directory and exports.
+
+```bash
+pixi run --locked ros2 topic echo /wrist/image_raw sensor_msgs/msg/Image --once --no-arr
+```
+
+Run `pixi run --locked test-description` to verify both streams. The camera
+test places the arm at the inspection pose and checks the received wrist
+pixels for eight marks or seven with the missing-mark fixture. The live
+cell starts at home. This test does not command an inspection trajectory.
+Without a display, the launch uses EGL unless MUJOCO_GL is already set.
+The Docker images use OSMesa.

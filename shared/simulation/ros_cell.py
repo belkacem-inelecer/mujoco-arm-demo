@@ -17,6 +17,7 @@ from shared.configuration import resolve
 from shared.models.adapter import load_robot
 from shared.models.panda import initialize
 from shared.scenes.cell import build
+from shared.vision.ros_cameras import CameraStreams
 
 
 class Cell:
@@ -32,6 +33,7 @@ class Cell:
         self.clock = node.create_publisher(Clock, "/clock", 10)
         self.epochs = node.create_publisher(UInt64, "/mrp/epoch", QoSProfile(
             depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        self.cameras = CameraStreams(node, self.model)
         self.epoch = 0
         self.restart()
         node.create_service(Trigger, "/mrp/reset", self.reset)
@@ -47,9 +49,11 @@ class Cell:
         msg.effort = [float(j.qfrc_actuator[0]) for j in self.measured]
         self.clock.publish(Clock(clock=msg.header.stamp))
         self.joints.publish(msg)
+        return stamp
 
     def restart(self):
         initialize(self.model, self.data)
+        self.cameras.reset()
         self.epoch += 1
         self.epochs.publish(UInt64(data=self.epoch))
         self.publish_state()
@@ -64,7 +68,8 @@ class Cell:
         mujoco.mj_step(self.model, self.data)
         # Refresh derived forces and frame poses at the integrated timestamp.
         mujoco.mj_forward(self.model, self.data)
-        self.publish_state()
+        stamp = self.publish_state()
+        self.cameras.capture(self.data, stamp)
 
 
 def run(node, cell, gui, publisher):
@@ -108,6 +113,7 @@ def main():
         from ros2.description.display import HERE, description, running, state_publisher
         cell = Cell(node, settings)
         with ExitStack() as stack:
+            stack.callback(cell.cameras.close)
             publisher = stack.enter_context(state_publisher(description("home").urdf, simulation=True))
             if args.rviz == "true":
                 stack.enter_context(running("rviz2", "-d", str(HERE / "panda.rviz"),
