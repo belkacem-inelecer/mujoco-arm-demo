@@ -12,3 +12,5 @@ recordings/
 /doxygen-output/
 
 /runs/
+
+.vscode/
