@@ -64,7 +64,7 @@ pixi run --locked display inspection
 
 Both views use localhost discovery on ROS domain 68. On WSLg, prefix a display
 command with `LIBGL_ALWAYS_SOFTWARE=1` if accelerated rendering fails.
-The grid stays fixed to `link0`. Check **TF** in the Displays panel to inspect
+The grid stays fixed to `link0`. TF is enabled by default to show
 `hand`, `wrist` and `front`. The cameras follow MuJoCo conventions with
 positive Y up and negative Z forward.
 
@@ -147,7 +147,7 @@ pixi run --locked ros2 launch simulation.launch.py gui:=true rviz:=true
 Omit `gui:=true` for RViz alone. Both viewers are optional. With both open,
 use MuJoCo's Control panel to change a joint target slightly and watch the arm
 respond in RViz. No inspection trajectory or planner starts automatically.
-Enable TF in the RViz Displays panel to inspect the frames.
+TF is enabled by default. Use the Displays panel to hide it if needed.
 
 - The simulation publishes one `sensor_msgs/msg/JointState` on `/joint_states`
   after initialization, reset and each step. Its stamp equals the corresponding
@@ -166,8 +166,8 @@ Enable TF in the RViz Displays panel to inspect the frames.
 
 ## View the front and wrist cameras
 
-From the repository root, run the live cell and enable **Front image** and
-**Wrist image** in the RViz Displays panel. Add `gui:=true` to see MuJoCo too.
+The live RViz layout shows **Front image** and **Wrist image** by default.
+Add `gui:=true` to see MuJoCo too.
 
 ```bash
 cd ros2

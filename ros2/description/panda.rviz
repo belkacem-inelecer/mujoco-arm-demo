@@ -2,8 +2,8 @@ Panels:
   - Class: rviz_common/Displays
     Name: Displays
 Window Geometry:
-  Width: 960
-  Height: 680
+  Width: 1280
+  Height: 800
 Visualization Manager:
   Global Options:
     Fixed Frame: link0
@@ -23,18 +23,18 @@ Visualization Manager:
         Reliability Policy: Reliable
     - Class: rviz_default_plugins/TF
       Name: TF
-      Enabled: false
+      Enabled: true
       Marker Scale: 0.2
     - Class: rviz_default_plugins/Image
       Name: Front image
-      Enabled: false
+      Enabled: true
       Topic:
         Value: /front/image_raw
         Reliability Policy: Reliable
         Durability Policy: Volatile
     - Class: rviz_default_plugins/Image
       Name: Wrist image
-      Enabled: false
+      Enabled: true
       Topic:
         Value: /wrist/image_raw
         Reliability Policy: Reliable
