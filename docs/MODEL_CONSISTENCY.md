@@ -18,7 +18,7 @@ The mathematical CI job runs the same tests with the container's simulation inte
 - Compare the ordered arm joints, local axes, joint origin translations and angular
   limits with the compiled model. Check the configured bindings and frame inventory.
 - Compare SRDF disabled pairs with explicit MuJoCo exclusions, welded bodies and
-  welded parent filtering. The world-welded base has an explicit exclusion with link1.
+  welded parent filtering, body masks and explicit geometry pairs. The world-welded base has an explicit exclusion with link1.
   This checks robot self-contact policy. It does not verify mesh shapes, environment
   collisions or collision-free planning.
 - Read live transforms from ROS robot_state_publisher and independently call

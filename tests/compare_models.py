@@ -14,17 +14,24 @@ from shared.scenes.cell import build
 
 MAX_MM = 0.1
 MAX_DEG = 0.1
+CAMERAS = {"wrist", "front"}
 
 
 def excluded_pairs(model, bodies):
     """Expand MuJoCo exclusions, welded bodies and the non-world parent filter."""
+    explicit = {tuple(sorted((model.geom_bodyid[g], model.geom_bodyid[h])))
+                for g, h in zip(model.pair_geom1, model.pair_geom2)}
+    filtered = not (model.opt.disableflags & mj.mjtDisableBit.mjDSBL_FILTERPARENT)
     excluded = set()
     for a, b in combinations(bodies, 2):
         i, j = sorted((model.body(a).id, model.body(b).id))
+        if (i, j) in explicit:
+            continue
         left, right = model.body_weldid[[i, j]]
         parent = model.body_weldid[model.body_parentid[right]]
-        filtered = not (model.opt.disableflags & mj.mjtDisableBit.mjDSBL_FILTERPARENT)
-        if ((int(i) << 16 | int(j)) in model.exclude_signature or left == right
+        masks_match = ((model.body_contype[i] & model.body_conaffinity[j])
+                       or (model.body_contype[j] & model.body_conaffinity[i]))
+        if (not masks_match or (int(i) << 16 | int(j)) in model.exclude_signature or left == right
                 or (filtered and left != 0 and left == parent)):
             excluded.add(tuple(sorted((a, b))))
     return excluded
@@ -48,7 +55,7 @@ def check_structure(model, urdf, srdf):
             actual = [float(x) for x in joint.find(field).attrib[attr].split()]
             np.testing.assert_allclose(actual, expected, atol=1e-9, rtol=0, err_msg=f"{name} {field}")
     bodies = {model.body(i).name for i in range(1, model.nbody)} - {"nest"}
-    expected = bodies | {"front", "wrist"}
+    expected = bodies | CAMERAS
     if {link.attrib["name"] for link in robot.findall("link")} != expected:
         raise ValueError("Robot frame mismatch")
     contacts = {tuple(sorted((pair.attrib["link1"], pair.attrib["link2"])))
@@ -82,7 +89,7 @@ def compare(urdf, srdf, states):
             raise ValueError(f"{label}: incomplete transform tree")
         errors = []
         for name in sorted(frames):
-            frame = data.camera(name) if name in ("wrist", "front") else data.body(name)
+            frame = data.camera(name) if name in CAMERAS else data.body(name)
             mm, deg = pose_error(frame.xpos, frame.xmat, sample["frames"][name])
             if not (mm <= MAX_MM and deg <= MAX_DEG):
                 raise ValueError(f"{label}/{name}: {mm:.6f} mm, {deg:.6f} deg")
