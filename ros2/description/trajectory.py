@@ -3,6 +3,8 @@ import math
 import time
 from xml.etree import ElementTree as ET
 
+import numpy as np
+from numpy.polynomial import Polynomial
 import rclpy
 from action_msgs.msg import GoalStatus
 from control_msgs.action import FollowJointTrajectory as Follow
@@ -20,6 +22,31 @@ def limits():
     return {joint.attrib["name"]: tuple(float(joint.findall("limit")[0].attrib[k])
                                        for k in ("lower", "upper", "velocity"))
             for joint in robot.findall("joint[@type='revolute']")}
+
+
+def check_spline(a, b, index, dt, bounds):
+    """Check the controller's cubic or quintic Hermite segment on normalized time."""
+    low, high, speed = bounds
+    start = [a.positions[index], dt * a.velocities[index]]
+    end = [b.positions[index], dt * b.velocities[index]]
+    if a.accelerations:
+        start.append(dt**2 * a.accelerations[index] / 2)
+        end.append(dt**2 * b.accelerations[index])
+    n = len(start)
+    base = Polynomial(start)
+    # The known low powers enforce the start derivatives. Solve the end constraints.
+    matrix = [[math.perm(power, order) for power in range(n, 2*n)] for order in range(n)]
+    rhs = [value - base.deriv(order)(1.) for order, value in enumerate(end)]
+    curve = Polynomial(start + np.linalg.solve(matrix, rhs).tolist())
+    if not np.all(np.isfinite(curve.coef)):
+        raise ValueError("Nonfinite spline")
+    velocity = curve.deriv() / dt
+    for poly, lower, upper in ((curve, low, high), (velocity, -speed, speed)):
+        for value in poly.deriv().roots():
+            root = complex(value)
+            if abs(root.imag) < 1e-7 and 0 < root.real < 1:
+                if not lower - 1e-10 <= poly(root.real) <= upper + 1e-10:
+                    raise ValueError("Interpolated trajectory exceeds limits")
 
 
 def validate(goal, bounds, measured):
@@ -59,6 +86,8 @@ def validate(goal, bounds, measured):
                 raise ValueError(f"{name} segment too fast")
             if point.velocities and abs(point.velocities[i]) > speed:
                 raise ValueError(f"{name} velocity outside limits")
+            if previous is not None and point.velocities:
+                check_spline(previous, point, i, now - last, bounds[name])
         previous, last = point, now
 
 
@@ -83,9 +112,13 @@ class Gate(Node):
     def observe(self, msg):
         self.measured = dict(zip(msg.name, msg.position))
         self.received = time.monotonic()
-        if msg.velocity and max(map(abs, msg.velocity)) < .04:
+        stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        self.sample_time = stamp
+        if self.still_since is not None and stamp < self.still_since:
+            self.still_since = None
+        if len(msg.velocity) == len(msg.name) and all(abs(v) < .04 for v in msg.velocity):
             if self.still_since is None:
-                self.still_since = self.received
+                self.still_since = stamp
         else:
             self.still_since = None
 
@@ -94,7 +127,7 @@ class Gate(Node):
             return GoalResponse.REJECT
         try:
             validate(goal, self.bounds, self.measured)
-        except (ValueError, KeyError) as exc:
+        except (ValueError, KeyError, np.linalg.LinAlgError) as exc:
             self.get_logger().warning(str(exc))
             return GoalResponse.REJECT
         self.busy = True
@@ -118,11 +151,16 @@ class Gate(Node):
                 await self.tick()
             if self.driver_goal is None or not self.driver_goal.accepted:
                 return CancelResponse.REJECT
-            result = await self.driver_goal.cancel_goal_async()
+            reply = self.driver_goal.cancel_goal_async()
+            while not reply.done():
+                if time.monotonic() >= deadline:
+                    return CancelResponse.REJECT
+                await self.tick()
+            result = reply.result()
             if result.goals_canceling:
                 self.still_since = None
                 while time.monotonic() < deadline:
-                    if self.still_since is not None and self.received - self.still_since >= .1:
+                    if self.still_since is not None and self.sample_time - self.still_since >= .1:
                         return CancelResponse.ACCEPT
                     await self.tick()
             return CancelResponse.REJECT

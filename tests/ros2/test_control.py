@@ -129,7 +129,10 @@ class ControlTest(unittest.TestCase):
             wait(request.done)
             return request.result()
 
-        for fault in ("duplicate", "size", "time", "start", "limit", "nan", "velocity"):
+        writes: list[Float64MultiArray] = []
+        node.create_subscription(Float64MultiArray, "/mrp/position_targets", writes.append, 10)
+        wait(lambda: node.count_publishers("/mrp/position_targets") > 0)
+        for fault in ("duplicate", "size", "time", "start", "limit", "nan", "velocity", "spline"):
             goal = make_goal(.3)
             points = goal.trajectory.points
             if fault == "duplicate":
@@ -145,13 +148,20 @@ class ControlTest(unittest.TestCase):
             elif fault == "nan":
                 points[-1].positions[0] = float("nan")
             else:
-                points[-1].velocities = [9.] * 7
+                for point in points:
+                    point.velocities = [0.] * 7
+                if fault == "velocity":
+                    points[1].velocities = [9.] * 7
+                else:
+                    # Cubic zero-slope endpoints give 2.7 rad/s at the midpoint.
+                    points[-1].positions[-1] = 1.95
             self.assertFalse(send(goal).accepted, fault)
 
         def position():
             return samples[-1].position[samples[-1].name.index("joint1")]
 
         self.assertLess(abs(position()), .01)
+        self.assertEqual(writes, [])
         handle = send(make_goal(.4))
         self.assertTrue(handle.accepted)
         result = handle.get_result_async()

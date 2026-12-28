@@ -279,12 +279,13 @@ The first sample must be at zero and within 0.04 rad of measured positions.
 Use increasing times, finite full position arrays and either no derivatives
 or consistent full arrays across all points. Accelerations require velocities.
 The gate checks position limits, sample velocities and average segment speed
-against the URDF before sending any points. It rejects overlapping goals,
+against the URDF before sending any points. It also checks position and
+velocity extrema between derivative samples using the [spline check](SPLINE_CHECK.ipynb). It rejects overlapping goals,
 missing feedback, future starts and effort commands. This checks the supplied
 samples and does not certify continuous collision clearance.
 
 Cancellation asks the driver to hold, then waits for measured speeds below
-0.04 for 100 ms before accepting cancellation. If the hold cannot be confirmed
+0.04 for 100 ms of simulation time before accepting cancellation. If the hold cannot be confirmed
 within five seconds the cancellation is rejected. Wait for the terminal action
 result before submitting another goal. The integration test exercises malformed
 goals, reversed joint order, mid-motion cancellation and reuse.
