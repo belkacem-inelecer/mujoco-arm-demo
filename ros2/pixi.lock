@@ -355,6 +355,7 @@ environments:
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rclpy-7.1.12-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rmw-fastrtps-cpp-8.4.4-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-robot-state-publisher-3.3.4-hb0f4dca_25.conda
+      - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-ros2action-0.32.13-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-ros2controlcli-4.49.0-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-ros2launch-0.26.13-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-ros2node-0.32.13-hb0f4dca_25.conda
@@ -498,6 +499,7 @@ environments:
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-robot-state-publisher-3.3.4-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-ros-environment-4.2.1-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-ros-workspace-1.0.3-np2py312h1bab3cf_25.conda
+      - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-ros2action-0.32.13-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-ros2cli-0.32.13-np2py312h1bab3cf_26.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-ros2controlcli-4.49.0-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-ros2launch-0.26.13-np2py312h1bab3cf_25.conda
@@ -5843,6 +5845,13 @@ packages:
   - ros2-robot-state-publisher ==3.3.4
   size: 2070
   timestamp: 1791437669001
+- conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-ros2action-0.32.13-hb0f4dca_25.conda
+  sha256: 0e08583ab751eeb952aa065564d79c42c1da73582095373b5d9b6ef185377071
+  md5: 15c0e9c471922608b56d0c5fe184507c
+  depends:
+  - ros2-ros2action ==0.32.13
+  size: 2030
+  timestamp: 1791434460284
 - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-ros2controlcli-4.49.0-hb0f4dca_25.conda
   sha256: 11521610f048391f2c30ee3847973ba3b260d4c0ec2f469ef0445eab075ba3ad
   md5: 7262a7f63b0d915b547d1288ce5819f3
@@ -8570,6 +8579,27 @@ packages:
   license: Apache-2.0
   size: 35699
   timestamp: 1791427265997
+- conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-ros2action-0.32.13-np2py312h1bab3cf_25.conda
+  sha256: fd4cf5bedc5392128d705338015d499edcf49eebec4e907130e106e0a51997e8
+  md5: 3fea9685c429903c3ce3f03083927466
+  depends:
+  - python
+  - ros2-action-msgs
+  - ros2-ament-index-python
+  - ros2-distro-mutex 0.19.* jazzy_*
+  - ros2-rclpy
+  - ros2-ros-workspace
+  - ros2-ros2cli
+  - ros2-rosidl-runtime-py
+  - libgcc >=15
+  - __glibc >=2.28,<3.0.a0
+  - libstdcxx >=15
+  - ros2-distro-mutex >=0.19.0,<0.20.0a0
+  - numpy >=1.25,<3
+  - python_abi 3.12.* *_cp312
+  license: Apache-2.0
+  size: 48750
+  timestamp: 1791434121530
 - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-ros2cli-0.32.13-np2py312h1bab3cf_26.conda
   sha256: 70cb696e7872967fc70294d1f7196f2aaa5a0e6b516574ed73c9294fac99324d
   md5: fda110f542afa4947cd88f58d6e6c37f
