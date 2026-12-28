@@ -6,7 +6,7 @@ import time
 import unittest
 
 import rclpy
-from controller_manager_msgs.srv import ConfigureController, LoadController, SwitchController
+from controller_manager_msgs.srv import ConfigureController, ListControllers, LoadController, SwitchController
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
 from std_srvs.srv import Trigger
@@ -40,6 +40,17 @@ class ControlTest(unittest.TestCase):
             return future.result().ok
 
         wait(lambda: samples and commands.get_subscription_count())
+        listing = node.create_client(ListControllers, "/controller_manager/list_controllers")
+        wait(listing.service_is_ready)
+        deadline = time.monotonic() + 15
+        while True:
+            state = listing.call_async(ListControllers.Request())
+            wait(state.done)
+            active = {c.name for c in state.result().controller if c.state == "active"}
+            if {"feedback", "arm"} <= active:
+                break
+            self.assertLess(time.monotonic(), deadline, "Controllers failed to activate")
+            time.sleep(0.05)
         self.assertTrue(call("load_controller", LoadController, name="competitor"))
         self.assertTrue(call("configure_controller", ConfigureController, name="competitor"))
         self.assertFalse(call("switch_controller", SwitchController,
