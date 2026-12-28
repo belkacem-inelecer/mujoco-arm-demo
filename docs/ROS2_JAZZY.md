@@ -403,7 +403,8 @@ Use the same YAML path for launch `config:=/absolute/path.yaml` and client
 reads fresh `/joint_states` before every move. Named targets are absolute
 offsets from model home. Both endpoints carry zero velocity and acceleration,
 so the shared spline controller reconstructs the [quintic](QUINTIC.ipynb).
-The default poses preserve wrist orientation. Arbitrary joint goals can
+The planner checks the configured inspection hand rotation against model home
+and rejects offsets that tilt the wrist. Arbitrary joint goals can
 rotate the wrist. Cartesian targets and collision planning are unsupported.
 An invalid target, rejection or execution failure returns a nonzero exit
 code. Closing the client does not guarantee cancellation.

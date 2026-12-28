@@ -18,12 +18,24 @@ class Planner:
         approach, retreat = inspection_segments(home, settings.controller)
         self.targets = {"inspection": approach.end, "home": retreat.end}
         self.travel = settings.controller.travel
+        # Compare configured poses using the model, including the fixed wrist mount.
+        data = mujoco.MjData(model)
+
+        def rotation(q):
+            for name, angle in zip(self.names, q, strict=True):
+                data.joint(name).qpos[0] = angle
+            mujoco.mj_kinematics(model, data)
+            return data.body(robot.tool).xmat.copy()
+
+        self.preserves_wrist = np.allclose(rotation(home), rotation(approach.end), atol=1e-6)
 
     def plan(self, measured: dict[str, float], goal: str | list[float]) -> Segment:
         """Plan one move, independent of the preceding commanded endpoint."""
         if isinstance(goal, str):
             if goal not in self.targets:
                 raise ValueError("Unsupported goal. Use home, inspection or seven joint angles")
+            if goal == "inspection" and not self.preserves_wrist:
+                raise ValueError("Inspection offsets would change wrist orientation")
             target = self.targets[goal]
         else:
             target = np.array(goal, dtype=float)

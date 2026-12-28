@@ -1,4 +1,5 @@
 """Check absolute targets and measured starts independently of ROS."""
+from dataclasses import replace
 import unittest
 
 import numpy as np
@@ -32,3 +33,11 @@ class PlanningTests(unittest.TestCase):
             planner.plan({}, "home")
         target = [0., *joints[1:]]
         np.testing.assert_array_equal(planner.plan(state, target).end, target)
+
+    def test_named_inspection_rejects_wrist_tilt(self):
+        tilted = replace(DEFAULT.controller, joint6_offset=0.)
+        planner = Planner(replace(DEFAULT, controller=tilted))
+        state = dict(zip(planner.names, [0., 0., 0., -1.57079, 0., 1.57079, -.7853]))
+        with self.assertRaisesRegex(ValueError, "wrist"):
+            planner.plan(state, "inspection")
+        planner.plan(state, "home")

@@ -246,7 +246,8 @@ class ControlTest(unittest.TestCase):
             args = ["inspection"] if state == "inspection" else ["--joints", *map(str, home)]
             first = len(samples)
             process = subprocess.Popen(
-                [sys.executable, "-m", "workspaces.mathematical.execute", *args], cwd=ROOT)
+                [sys.executable, "-m", "workspaces.mathematical.execute", *args], cwd=ROOT,
+                start_new_session=True)
             self.addCleanup(self.stop, process)
             wait(lambda: process.poll() is not None)
             self.assertEqual(process.returncode, 0)
