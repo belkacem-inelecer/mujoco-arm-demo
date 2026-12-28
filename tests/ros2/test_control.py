@@ -13,6 +13,7 @@ from control_msgs.msg import JointTolerance
 from rclpy.action import ActionClient
 from trajectory_msgs.msg import JointTrajectoryPoint
 from controller_manager_msgs.srv import ConfigureController, ListControllers, LoadController, SwitchController
+from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
 from std_srvs.srv import Trigger
@@ -58,6 +59,9 @@ class ControlTest(unittest.TestCase):
         self.addCleanup(client.destroy)
         wait(client.server_is_ready)
         feedback = []
+        clock = []
+        node.create_subscription(Clock, "/clock", lambda m: clock.append(m.clock), 100)
+        wait(lambda: bool(clock))
 
         def execute(delta, strict=False):
             goal = FollowJointTrajectory.Goal()
@@ -68,7 +72,10 @@ class ControlTest(unittest.TestCase):
             for t, fraction in ((0, 0.), (1, 0.5), (2, 1.)):
                 goal.trajectory.points.append(JointTrajectoryPoint(
                     positions=[q[0] + fraction * delta, *q[1:]], time_from_start=Duration(sec=t)))
-            if strict:
+            if strict == "goal":
+                goal.goal_tolerance = [JointTolerance(name="joint2", position=1e-8)]
+                goal.goal_time_tolerance = Duration(nanosec=200_000_000)
+            elif strict:
                 goal.path_tolerance = [JointTolerance(name="joint1", position=1e-8)]
             sent = client.send_goal_async(goal, feedback_callback=lambda m: feedback.append(m.feedback))
             wait(sent.done)
@@ -76,24 +83,29 @@ class ControlTest(unittest.TestCase):
             self.assertTrue(handle.accepted)
             result = handle.get_result_async()
             wait(result.done)
-            return result.result()
+            return result.result(), q[0]
 
-        outcome = execute(.12)
+        outcome, start = execute(.12)
         self.assertEqual(outcome.status, GoalStatus.STATUS_SUCCEEDED, outcome.result.error_string)
         self.assertEqual(outcome.result.error_code, FollowJointTrajectory.Result.SUCCESSFUL)
-        mid = next(f for f in feedback if .03 < f.desired.positions[0] < .055)
+        mid = next(f for f in feedback if .03 < f.desired.positions[0] - start < .055)
         self.assertEqual(mid.joint_names[0], "joint1")
         self.assertAlmostEqual(mid.desired.positions[0] - mid.actual.positions[0], mid.error.positions[0])
-        late = next(f for f in feedback if .08 < f.desired.positions[0] < .105)
+        late = next(f for f in feedback if .08 < f.desired.positions[0] - start < .105)
         seconds = (late.header.stamp.sec - mid.header.stamp.sec
                    + (late.header.stamp.nanosec - mid.header.stamp.nanosec) / 1e9)
+        self.assertTrue(any(f.header.stamp in clock for f in feedback))
         self.assertGreater(seconds, 0.)
         self.assertAlmostEqual(late.desired.positions[0] - mid.desired.positions[0],
                                .06 * seconds, delta=.002)
-        self.assertAlmostEqual(feedback[-1].actual.positions[0], .12, delta=.015)
-        outcome = execute(-.12, strict=True)
+        self.assertAlmostEqual(feedback[-1].actual.positions[0], start + .12, delta=.015)
+        outcome, _ = execute(-.12, strict=True)
         self.assertEqual(outcome.status, GoalStatus.STATUS_ABORTED)
         self.assertEqual(outcome.result.error_code, FollowJointTrajectory.Result.PATH_TOLERANCE_VIOLATED)
+
+        outcome, _ = execute(-.06, strict="goal")
+        self.assertEqual(outcome.status, GoalStatus.STATUS_ABORTED)
+        self.assertEqual(outcome.result.error_code, FollowJointTrajectory.Result.GOAL_TOLERANCE_VIOLATED)
 
     def test_position_claim(self):
         node, samples, wait = self.start("arm")
@@ -131,7 +143,7 @@ class ControlTest(unittest.TestCase):
     @staticmethod
     def stop(process):
         if process.poll() is None:
-            os.killpg(process.pid, signal.SIGINT)
+            process.send_signal(signal.SIGINT)
             try:
                 process.wait(timeout=10)
             except subprocess.TimeoutExpired:
