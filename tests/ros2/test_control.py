@@ -6,6 +6,12 @@ import time
 import unittest
 
 import rclpy
+from action_msgs.msg import GoalStatus
+from builtin_interfaces.msg import Duration
+from control_msgs.action import FollowJointTrajectory
+from control_msgs.msg import JointTolerance
+from rclpy.action import ActionClient
+from trajectory_msgs.msg import JointTrajectoryPoint
 from controller_manager_msgs.srv import ConfigureController, ListControllers, LoadController, SwitchController
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
@@ -13,8 +19,9 @@ from std_srvs.srv import Trigger
 
 
 class ControlTest(unittest.TestCase):
-    def test_position_claim(self):
-        launch = subprocess.Popen(["ros2", "launch", "simulation.launch.py", "control:=true"],
+    def start(self, controller):
+        launch = subprocess.Popen(["ros2", "launch", "simulation.launch.py", "control:=true",
+                                   f"controller:={controller}"],
                                   start_new_session=True)
         self.addCleanup(self.stop, launch)
         rclpy.init()
@@ -23,7 +30,6 @@ class ControlTest(unittest.TestCase):
         self.addCleanup(node.destroy_node)
         samples: list[JointState] = []
         node.create_subscription(JointState, "/feedback/joint_states", samples.append, 10)
-        commands = node.create_publisher(Float64MultiArray, "/arm/commands", 1)
 
         def wait(condition):
             deadline = time.monotonic() + 35
@@ -32,14 +38,7 @@ class ControlTest(unittest.TestCase):
                 self.assertLess(time.monotonic(), deadline, "Controller discovery or motion timeout")
                 rclpy.spin_once(node, timeout_sec=0.05)
 
-        def call(service, kind, **kwargs):
-            client = node.create_client(kind, "/controller_manager/" + service)
-            wait(client.service_is_ready)
-            future = client.call_async(kind.Request(**kwargs))
-            wait(future.done)
-            return future.result().ok
-
-        wait(lambda: samples and commands.get_subscription_count())
+        wait(lambda: bool(samples))
         listing = node.create_client(ListControllers, "/controller_manager/list_controllers")
         wait(listing.service_is_ready)
         deadline = time.monotonic() + 15
@@ -47,10 +46,67 @@ class ControlTest(unittest.TestCase):
             state = listing.call_async(ListControllers.Request())
             wait(state.done)
             active = {c.name for c in state.result().controller if c.state == "active"}
-            if {"feedback", "arm"} <= active:
+            if {"feedback", controller} <= active:
                 break
             self.assertLess(time.monotonic(), deadline, "Controllers failed to activate")
             time.sleep(0.05)
+        return node, samples, wait
+
+    def test_timed_trajectory(self):
+        node, samples, wait = self.start("trajectory")
+        client = ActionClient(node, FollowJointTrajectory, "/trajectory/follow_joint_trajectory")
+        self.addCleanup(client.destroy)
+        wait(client.server_is_ready)
+        feedback = []
+
+        def execute(delta, strict=False):
+            goal = FollowJointTrajectory.Goal()
+            msg = samples[-1]
+            names = [f"joint{i}" for i in range(1, 8)]
+            goal.trajectory.joint_names = names
+            q = [msg.position[msg.name.index(name)] for name in names]
+            for t, fraction in ((0, 0.), (1, 0.5), (2, 1.)):
+                goal.trajectory.points.append(JointTrajectoryPoint(
+                    positions=[q[0] + fraction * delta, *q[1:]], time_from_start=Duration(sec=t)))
+            if strict:
+                goal.path_tolerance = [JointTolerance(name="joint1", position=1e-8)]
+            sent = client.send_goal_async(goal, feedback_callback=lambda m: feedback.append(m.feedback))
+            wait(sent.done)
+            handle = sent.result()
+            self.assertTrue(handle.accepted)
+            result = handle.get_result_async()
+            wait(result.done)
+            return result.result()
+
+        outcome = execute(.12)
+        self.assertEqual(outcome.status, GoalStatus.STATUS_SUCCEEDED, outcome.result.error_string)
+        self.assertEqual(outcome.result.error_code, FollowJointTrajectory.Result.SUCCESSFUL)
+        mid = next(f for f in feedback if .03 < f.desired.positions[0] < .055)
+        self.assertEqual(mid.joint_names[0], "joint1")
+        self.assertAlmostEqual(mid.desired.positions[0] - mid.actual.positions[0], mid.error.positions[0])
+        late = next(f for f in feedback if .08 < f.desired.positions[0] < .105)
+        seconds = (late.header.stamp.sec - mid.header.stamp.sec
+                   + (late.header.stamp.nanosec - mid.header.stamp.nanosec) / 1e9)
+        self.assertGreater(seconds, 0.)
+        self.assertAlmostEqual(late.desired.positions[0] - mid.desired.positions[0],
+                               .06 * seconds, delta=.002)
+        self.assertAlmostEqual(feedback[-1].actual.positions[0], .12, delta=.015)
+        outcome = execute(-.12, strict=True)
+        self.assertEqual(outcome.status, GoalStatus.STATUS_ABORTED)
+        self.assertEqual(outcome.result.error_code, FollowJointTrajectory.Result.PATH_TOLERANCE_VIOLATED)
+
+    def test_position_claim(self):
+        node, samples, wait = self.start("arm")
+        commands = node.create_publisher(Float64MultiArray, "/arm/commands", 1)
+        wait(lambda: commands.get_subscription_count())
+
+        def call(service, kind, **kwargs):
+            client = node.create_client(kind, "/controller_manager/" + service)
+            wait(client.service_is_ready)
+            future = client.call_async(kind.Request(**kwargs))
+            wait(future.done)
+            return future.result().ok
+
         self.assertTrue(call("load_controller", LoadController, name="competitor"))
         self.assertTrue(call("configure_controller", ConfigureController, name="competitor"))
         self.assertFalse(call("switch_controller", SwitchController,

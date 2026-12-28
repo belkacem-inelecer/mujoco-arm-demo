@@ -237,3 +237,32 @@ joint7 order. The internal /mrp/position_targets bridge checks the whole array
 before updating actuator controls. MuJoCo alone applies the model PD gains.
 This simulation bridge is asynchronous and has no real-time guarantees.
 Use `pixi run --locked test-description` for motion and conflicting claim tests.
+
+## Execute a timed arm trajectory
+
+Build the hardware plugin as above. Select the trajectory controller in place
+of the forward controller. Both command the same seven position interfaces.
+
+```bash
+cd ros2
+export ROS_DOMAIN_ID=74 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+pixi run --locked ros2 launch simulation.launch.py control:=true controller:=trajectory rviz:=true
+```
+
+The Jazzy joint trajectory controller serves
+`control_msgs/action/FollowJointTrajectory` on
+`/trajectory/follow_joint_trajectory`. Supply all seven joint names and timed
+samples. Position-only samples interpolate linearly on simulation time.
+Feedback reports desired, actual and error samples. Check both action status
+and result error_code. A successful motion must meet the per-joint tolerances
+in [controllers.yaml](../ros2/description/controllers.yaml) and stop within
+1.5 seconds of the final sample. A path tolerance violation aborts the action.
+
+With the interactive simulation stopped, run the reproducible test from `ros2/`.
+
+```bash
+ROS_DOMAIN_ID=81 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST pixi run --locked python -m unittest discover -s ../tests/ros2 -p test_control.py -k timed
+```
+
+The test moves joint1 by 0.12 rad over two simulation seconds, checks the
+interpolated feedback slope, then forces a tracking failure on the return.

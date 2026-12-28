@@ -350,6 +350,7 @@ environments:
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-controller-manager-4.49.0-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-forward-command-controller-4.43.0-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-joint-state-broadcaster-4.43.0-hb0f4dca_25.conda
+      - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-joint-trajectory-controller-4.43.0-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rclcpp-28.1.22-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rclpy-7.1.12-hb0f4dca_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rmw-fastrtps-cpp-8.4.4-hb0f4dca_25.conda
@@ -404,12 +405,14 @@ environments:
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-ament-package-0.16.5-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-ament-pep257-0.17.5-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-ament-uncrustify-0.17.5-np2py312h1bab3cf_25.conda
+      - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-angles-1.16.1-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-backward-ros-1.0.8-np2py312ha2decba_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-builtin-interfaces-2.0.4-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-class-loader-2.7.1-np2py312hd81cb55_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-composition-interfaces-2.0.4-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-console-bridge-vendor-1.7.2-np2py312hd81cb55_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-control-msgs-5.10.0-np2py312h1bab3cf_25.conda
+      - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-control-toolbox-4.11.1-np2py312hd1a05b5_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-controller-interface-4.49.0-np2py312h4bd2163_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-controller-manager-4.49.0-np2py312h4bd2163_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-controller-manager-msgs-4.49.0-np2py312h1bab3cf_25.conda
@@ -422,6 +425,7 @@ environments:
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-fastcdr-2.2.8-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-fastrtps-2.14.7-np2py312h4c2334c_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-fastrtps-cmake-module-3.6.4-np2py312h1bab3cf_25.conda
+      - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-filters-2.2.2-np2py312h12b1b7f_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-foonathan-memory-vendor-1.3.1-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-forward-command-controller-4.43.0-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-generate-parameter-library-0.7.7-np2py312h4bd2163_25.conda
@@ -441,6 +445,7 @@ environments:
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-interactive-markers-2.5.5-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-joint-limits-4.49.0-np2py312h4bd2163_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-joint-state-broadcaster-4.43.0-np2py312h1bab3cf_25.conda
+      - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-joint-trajectory-controller-4.43.0-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-kdl-parser-2.11.0-np2py312h1bab3cf_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-laser-geometry-2.7.2-np2py312hd65a65c_25.conda
       - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-launch-3.4.12-np2py312h1bab3cf_25.conda
@@ -5803,6 +5808,13 @@ packages:
   - ros2-joint-state-broadcaster ==4.43.0
   size: 2091
   timestamp: 1791443141209
+- conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-joint-trajectory-controller-4.43.0-hb0f4dca_25.conda
+  sha256: 330453a151da85be29bcafbdf16206bd57286c877804e214c62957611236a888
+  md5: fd945209ae20658277c9491e81b9ad84
+  depends:
+  - ros2-joint-trajectory-controller ==4.43.0
+  size: 2100
+  timestamp: 1791443141085
 - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros-jazzy-rclcpp-28.1.22-hb0f4dca_25.conda
   sha256: ffc1f6227b8fa93faf9812ba8878b90c6c4682e39f76ae232f093ae73005e0b4
   md5: 5a79717fa3d1ee656c48570f9edf7366
@@ -6587,6 +6599,23 @@ packages:
   license: Apache-2.0
   size: 68285
   timestamp: 1791429261690
+- conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-angles-1.16.1-np2py312h1bab3cf_25.conda
+  sha256: d50ef3cd65a0657d963b140e1b5a9300edf276e76732ca73be3397542cb85e28
+  md5: 42f881aba9365dcc5337b4d7ba594bed
+  depends:
+  - python
+  - ros2-ament-cmake
+  - ros2-distro-mutex 0.19.* jazzy_*
+  - ros2-ros-workspace
+  - libgcc >=15
+  - libstdcxx >=15
+  - __glibc >=2.28,<3.0.a0
+  - ros2-distro-mutex >=0.19.0,<0.20.0a0
+  - numpy >=1.25,<3
+  - python_abi 3.12.* *_cp312
+  license: BSD-3-Clause
+  size: 34698
+  timestamp: 1791428401817
 - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-backward-ros-1.0.8-np2py312ha2decba_25.conda
   sha256: 2fa474ea136927590ddbaebf5cc203991eb8f6dc6da17647ef0c08cf26f06d39
   md5: 205025d98665afc88c4abc80ac9c305d
@@ -6701,6 +6730,41 @@ packages:
   license: BSD-3-Clause
   size: 1319355
   timestamp: 1791434525046
+- conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-control-toolbox-4.11.1-np2py312hd1a05b5_25.conda
+  sha256: fbce48724f32f2e9ae963773cd89b4288037884628eec55c830fa015613af813
+  md5: a35433835cb39b128c5b3b056cb69cc5
+  depends:
+  - cpp-expected
+  - eigen
+  - eigen-abi-devel
+  - fmt
+  - python
+  - ros2-backward-ros
+  - ros2-control-msgs
+  - ros2-distro-mutex 0.19.* jazzy_*
+  - ros2-filters
+  - ros2-generate-parameter-library
+  - ros2-geometry-msgs
+  - ros2-pluginlib
+  - ros2-rclcpp
+  - ros2-rcutils
+  - ros2-realtime-tools
+  - ros2-ros-workspace
+  - ros2-rsl
+  - ros2-tf2
+  - ros2-tf2-geometry-msgs
+  - ros2-tf2-ros
+  - libstdcxx >=15
+  - libgcc >=15
+  - __glibc >=2.28,<3.0.a0
+  - eigen-abi >=5.0.1.80,<5.0.1.81.0a0
+  - numpy >=1.25,<3
+  - fmt >=12.1.0,<12.2.0a0
+  - ros2-distro-mutex >=0.19.0,<0.20.0a0
+  - python_abi 3.12.* *_cp312
+  license: Apache-2.0
+  size: 298152
+  timestamp: 1791437731663
 - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-controller-interface-4.49.0-np2py312h4bd2163_25.conda
   sha256: 4b20c8a350fb7eb374f0e355412772d03752934eb8622760c36e2bc63b678a96
   md5: d71b7fe13a2161aba57a648582d34fec
@@ -6930,6 +6994,26 @@ packages:
   license: Apache-2.0
   size: 28056
   timestamp: 1791430089078
+- conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-filters-2.2.2-np2py312h12b1b7f_25.conda
+  sha256: c39dd0d6e48150edde483a803d95d1dc8071da229eea374dfe2148996ba04045
+  md5: 8bbabb3d29b601b4cd3d524ac02065f7
+  depends:
+  - libboost-devel
+  - python
+  - ros2-distro-mutex 0.19.* jazzy_*
+  - ros2-pluginlib
+  - ros2-rclcpp
+  - ros2-ros-workspace
+  - __glibc >=2.28,<3.0.a0
+  - libstdcxx >=15
+  - libgcc >=15
+  - ros2-distro-mutex >=0.19.0,<0.20.0a0
+  - python_abi 3.12.* *_cp312
+  - numpy >=1.25,<3
+  - libboost >=1.90.0,<1.91.0a0
+  license: BSD-3-Clause
+  size: 133835
+  timestamp: 1791434635563
 - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-foonathan-memory-vendor-1.3.1-np2py312h1bab3cf_25.conda
   sha256: ef79d804e167963223fbabab1cf7b6caa3bf94a8ea8f8c08d8d488dc59def0d8
   md5: 469bc02c346631145a96c983f61674d0
@@ -7323,6 +7407,38 @@ packages:
   license: Apache-2.0
   size: 195030
   timestamp: 1791442094511
+- conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-joint-trajectory-controller-4.43.0-np2py312h1bab3cf_25.conda
+  sha256: 5def1dafc91c54ed2b810229a28f01876df3cff70d2a89f4164e20142ab4f2df
+  md5: 774c37a75c44cca8ec5d043ad70931dd
+  depends:
+  - cpp-expected
+  - python
+  - ros2-angles
+  - ros2-backward-ros
+  - ros2-control-msgs
+  - ros2-control-toolbox
+  - ros2-controller-interface
+  - ros2-distro-mutex 0.19.* jazzy_*
+  - ros2-generate-parameter-library
+  - ros2-hardware-interface
+  - ros2-pluginlib
+  - ros2-rclcpp
+  - ros2-rclcpp-action
+  - ros2-rclcpp-lifecycle
+  - ros2-realtime-tools
+  - ros2-ros-workspace
+  - ros2-rsl
+  - ros2-trajectory-msgs
+  - ros2-urdf
+  - __glibc >=2.28,<3.0.a0
+  - libgcc >=15
+  - libstdcxx >=15
+  - python_abi 3.12.* *_cp312
+  - ros2-distro-mutex >=0.19.0,<0.20.0a0
+  - numpy >=1.25,<3
+  license: Apache-2.0
+  size: 480297
+  timestamp: 1791442049229
 - conda: https://conda.anaconda.org/robostack-jazzy/linux-64/ros2-kdl-parser-2.11.0-np2py312h1bab3cf_25.conda
   sha256: 7cd8d0b46b45a9880d4588caff815ced8f3498e3b0e9e34ec0ffa43b181724e9
   md5: 79ce1bbad0f8e31f7c7757bc0ad0d887
