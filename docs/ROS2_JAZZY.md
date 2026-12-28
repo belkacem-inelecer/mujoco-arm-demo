@@ -367,3 +367,56 @@ Cancellation asks the driver to hold, then waits for measured speeds below
 within five seconds the cancellation is rejected. Wait for the terminal action
 result before submitting another goal. The integration test exercises malformed
 goals, reversed joint order, mid-motion cancellation and reuse.
+
+## Execute mathematical goals
+
+Start at the repository root in each terminal. In terminal 1, launch the
+trajectory controller and wait for `trajectory_driver` to become active.
+
+```bash
+cd ros2
+export ROS_DOMAIN_ID=74 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+pixi run --locked build
+pixi run --locked ros2 launch simulation.launch.py control:=true controller:=trajectory gui:=true rviz:=true
+```
+
+In terminal 2, enter the Jazzy environment with `cd ros2` and `pixi shell`.
+Then return to the repository root and send one move at a time.
+
+```bash
+cd ..
+export ROS_DOMAIN_ID=74 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+python -m workspaces.mathematical.execute inspection
+python -m workspaces.mathematical.execute home
+```
+
+Each command waits for the shared action result. The arm holds the last
+target between commands. To send the default inspection pose explicitly
+in radians, ordered joint1 through joint7, run
+
+```bash
+python -m workspaces.mathematical.execute --joints 0 0.15 0 -1.93079 0 2.08079 -0.7853
+```
+
+Use the same YAML path for launch `config:=/absolute/path.yaml` and client
+`--config /absolute/path.yaml` when overriding the defaults. The planner
+reads fresh `/joint_states` before every move. Named targets are absolute
+offsets from model home. Both endpoints carry zero velocity and acceleration,
+so the shared spline controller reconstructs the [quintic](QUINTIC.ipynb).
+The default poses preserve wrist orientation. Arbitrary joint goals can
+rotate the wrist. Cartesian targets and collision planning are unsupported.
+An invalid target, rejection or execution failure returns a nonzero exit
+code. Closing the client does not guarantee cancellation.
+
+### Reproduce the mathematical motion test
+
+From `ros2/`, use an isolated domain with the plugin built.
+
+```bash
+ROS_DOMAIN_ID=82 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST MUJOCO_GL=egl pixi run --locked python -m unittest discover -s ../tests/ros2 -p test_control.py -k mathematical
+```
+
+The headless test passed for a named approach and explicit joint retreat.
+Both measured endpoints matched the SRDF poses within 0.03 rad per joint.
+Joint 6 moved over 0.45 rad each way. Every sampled hand rotation matrix
+entry stayed within 0.05 of its home value. The wrist is fixed to the hand.

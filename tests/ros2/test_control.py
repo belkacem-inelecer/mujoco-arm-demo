@@ -2,9 +2,12 @@
 import os
 import signal
 import subprocess
+import sys
 import time
 import unittest
 
+import mujoco
+import numpy as np
 import rclpy
 from action_msgs.msg import GoalStatus
 from builtin_interfaces.msg import Duration
@@ -17,6 +20,8 @@ from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
 from std_srvs.srv import Trigger
+
+from description.display import ROOT, description
 
 
 class ControlTest(unittest.TestCase):
@@ -222,3 +227,31 @@ class ControlTest(unittest.TestCase):
             except subprocess.TimeoutExpired:
                 os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
+
+    def test_mathematical(self):
+        _, samples, wait = self.start("trajectory")
+        model = mujoco.MjModel.from_xml_path(str(
+            ROOT / "external/mujoco_menagerie/franka_emika_panda/panda.xml"))
+        data = mujoco.MjData(model)
+
+        def orientation(q):
+            data.qpos[:7] = q
+            mujoco.mj_kinematics(model, data)
+            return data.body("hand").xmat.copy()
+
+        home = list(description("home").positions.values())
+        reference = orientation(home)
+        for state in ("inspection", "home"):
+            pose = description(state).positions
+            args = ["inspection"] if state == "inspection" else ["--joints", *map(str, home)]
+            first = len(samples)
+            process = subprocess.Popen(
+                [sys.executable, "-m", "workspaces.mathematical.execute", *args], cwd=ROOT)
+            self.addCleanup(self.stop, process)
+            wait(lambda: process.poll() is not None)
+            self.assertEqual(process.returncode, 0)
+            path = np.array([[m.position[m.name.index(j)] for j in pose] for m in samples[first:]])
+            np.testing.assert_allclose(path[-1], list(pose.values()), atol=.03)
+            self.assertGreater(np.ptp(path[:, 5]), .45)
+            for q in path:
+                np.testing.assert_allclose(orientation(q), reference, atol=.05)
