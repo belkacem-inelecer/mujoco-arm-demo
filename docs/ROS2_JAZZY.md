@@ -267,3 +267,24 @@ ROS_DOMAIN_ID=81 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST pixi run --locked pytho
 The test moves joint1 by 0.12 rad over two simulation seconds, checks the
 interpolated feedback slope against `/clock`, then exercises separate path
 and final goal tolerance failures.
+
+### Validation and cancellation
+
+Use the public `/trajectory/follow_joint_trajectory` action. The internal
+`/trajectory_driver` controller is the execution backend. Sending goals
+directly to its action or topic bypasses validation.
+
+Submit a complete seven-joint trajectory in any consistent joint order.
+The first sample must be at zero and within 0.04 rad of measured positions.
+Use increasing times, finite full position arrays and either no derivatives
+or consistent full arrays across all points. Accelerations require velocities.
+The gate checks position limits, sample velocities and average segment speed
+against the URDF before sending any points. It rejects overlapping goals,
+missing feedback, future starts and effort commands. This checks the supplied
+samples and does not certify continuous collision clearance.
+
+Cancellation asks the driver to hold, then waits for measured speeds below
+0.04 for 100 ms before accepting cancellation. If the hold cannot be confirmed
+within five seconds the cancellation is rejected. Wait for the terminal action
+result before submitting another goal. The integration test exercises malformed
+goals, reversed joint order, mid-motion cancellation and reuse.
