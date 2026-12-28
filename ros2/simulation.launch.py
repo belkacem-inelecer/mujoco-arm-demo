@@ -21,10 +21,11 @@ def generate_launch_description():
     overlay = {"AMENT_PREFIX_PATH": str(prefix) + ":" + os.environ["AMENT_PREFIX_PATH"]}
     return LaunchDescription([
         DeclareLaunchArgument("control", default_value="false", choices=["true", "false"]),
+        DeclareLaunchArgument("controller", default_value="arm", choices=["arm", "trajectory"]),
         Node(package="controller_manager", executable="ros2_control_node", condition=control,
              additional_env=overlay, parameters=[params], output="screen"),
         Node(package="controller_manager", executable="spawner", condition=control,
-             arguments=["feedback", "arm", "--param-file", params], output="screen"),
+             arguments=["feedback", LaunchConfiguration("controller"), "--param-file", params], output="screen"),
         DeclareLaunchArgument("gui", default_value="false", choices=["true", "false"]),
         DeclareLaunchArgument("rviz", default_value="false", choices=["true", "false"]),
         DeclareLaunchArgument("config", default_value=str(root / "config/defaults.yaml"),

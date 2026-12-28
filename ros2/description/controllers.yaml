@@ -6,6 +6,8 @@ controller_manager:
       type: joint_state_broadcaster/JointStateBroadcaster
     arm:
       type: forward_command_controller/ForwardCommandController
+    trajectory:
+      type: joint_trajectory_controller/JointTrajectoryController
     competitor:
       type: forward_command_controller/ForwardCommandController
 feedback:
@@ -19,3 +21,20 @@ competitor:
   ros__parameters:
     joints: [joint1, joint2, joint3, joint4, joint5, joint6, joint7]
     interface_name: position
+trajectory:
+  ros__parameters:
+    joints: [joint1, joint2, joint3, joint4, joint5, joint6, joint7]
+    command_interfaces: [position]
+    state_interfaces: [position, velocity]
+    interpolation_method: splines
+    allow_partial_joints_goal: false
+    constraints:
+      goal_time: 1.5
+      stopped_velocity_tolerance: 0.1
+      joint1: {goal: 0.015}
+      joint2: {goal: 0.03}
+      joint3: {goal: 0.015}
+      joint4: {goal: 0.03}
+      joint5: {goal: 0.015}
+      joint6: {goal: 0.03}
+      joint7: {goal: 0.015}

@@ -31,6 +31,7 @@ ros-jazzy-controller-manager = ">=4.49.0,<5"
 ros-jazzy-joint-state-broadcaster = ">=4.43.0,<5"
 ros-jazzy-forward-command-controller = ">=4.43.0,<5"
 ros-jazzy-ros2controlcli = ">=4.49.0,<5"
+ros-jazzy-joint-trajectory-controller = ">=4.43.0,<5"
 
 [tasks]
 build = "colcon build --base-paths src --packages-select mrp_smoke mrp_control"
