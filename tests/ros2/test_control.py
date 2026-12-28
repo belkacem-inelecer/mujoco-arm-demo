@@ -47,7 +47,7 @@ class ControlTest(unittest.TestCase):
             state = listing.call_async(ListControllers.Request())
             wait(state.done)
             active = {c.name for c in state.result().controller if c.state == "active"}
-            if {"feedback", controller} <= active:
+            if {"feedback", "trajectory_driver" if controller == "trajectory" else controller} <= active:
                 break
             self.assertLess(time.monotonic(), deadline, "Controllers failed to activate")
             time.sleep(0.05)
@@ -106,6 +106,79 @@ class ControlTest(unittest.TestCase):
         outcome, _ = execute(-.06, strict="goal")
         self.assertEqual(outcome.status, GoalStatus.STATUS_ABORTED)
         self.assertEqual(outcome.result.error_code, FollowJointTrajectory.Result.GOAL_TOLERANCE_VIOLATED)
+
+    def test_reject_cancel_and_reuse(self):
+        node, samples, wait = self.start("trajectory")
+        client = ActionClient(node, FollowJointTrajectory, "/trajectory/follow_joint_trajectory")
+        self.addCleanup(client.destroy)
+        wait(client.server_is_ready)
+
+        def make_goal(delta):
+            msg = samples[-1]
+            goal = FollowJointTrajectory.Goal()
+            goal.trajectory.joint_names = list(reversed(msg.name))
+            start = [msg.position[msg.name.index(n)] for n in goal.trajectory.joint_names]
+            for t in (0, 1, 2):
+                q = start.copy()
+                q[goal.trajectory.joint_names.index("joint1")] += delta * t / 2
+                goal.trajectory.points.append(JointTrajectoryPoint(positions=q, time_from_start=Duration(sec=t)))
+            return goal
+
+        def send(goal):
+            request = client.send_goal_async(goal)
+            wait(request.done)
+            return request.result()
+
+        writes: list[Float64MultiArray] = []
+        node.create_subscription(Float64MultiArray, "/mrp/position_targets", writes.append, 10)
+        wait(lambda: node.count_publishers("/mrp/position_targets") > 0)
+        for fault in ("duplicate", "size", "time", "start", "limit", "nan", "velocity", "spline"):
+            goal = make_goal(.3)
+            points = goal.trajectory.points
+            if fault == "duplicate":
+                goal.trajectory.joint_names[1] = goal.trajectory.joint_names[0]
+            elif fault == "size":
+                points[-1].positions.pop()
+            elif fault == "time":
+                points[-1].time_from_start.sec = 1
+            elif fault == "start":
+                points[0].positions[0] += .4
+            elif fault == "limit":
+                points[-1].positions[0] = 4.
+            elif fault == "nan":
+                points[-1].positions[0] = float("nan")
+            else:
+                for point in points:
+                    point.velocities = [0.] * 7
+                if fault == "velocity":
+                    points[1].velocities = [9.] * 7
+                else:
+                    # Cubic zero-slope endpoints give 2.7 rad/s at the midpoint.
+                    points[-1].positions[-1] = 1.95
+            self.assertFalse(send(goal).accepted, fault)
+
+        def position():
+            return samples[-1].position[samples[-1].name.index("joint1")]
+
+        self.assertLess(abs(position()), .01)
+        self.assertEqual(writes, [])
+        handle = send(make_goal(.4))
+        self.assertTrue(handle.accepted)
+        result = handle.get_result_async()
+        wait(lambda: position() > .06)
+        cancel = handle.cancel_goal_async()
+        wait(cancel.done)
+        self.assertTrue(cancel.result().goals_canceling)
+        self.assertLess(max(map(abs, samples[-1].velocity)), .05)
+        wait(result.done)
+        self.assertEqual(result.result().status, GoalStatus.STATUS_CANCELED)
+        self.assertLess(max(map(abs, samples[-1].velocity)), .05)
+        self.assertLess(position(), .3)
+        fresh = send(make_goal(.04))
+        self.assertTrue(fresh.accepted)
+        complete = fresh.get_result_async()
+        wait(complete.done)
+        self.assertEqual(complete.result().status, GoalStatus.STATUS_SUCCEEDED)
 
     def test_position_claim(self):
         node, samples, wait = self.start("arm")

@@ -6,7 +6,7 @@ controller_manager:
       type: joint_state_broadcaster/JointStateBroadcaster
     arm:
       type: forward_command_controller/ForwardCommandController
-    trajectory:
+    trajectory_driver:
       type: joint_trajectory_controller/JointTrajectoryController
     competitor:
       type: forward_command_controller/ForwardCommandController
@@ -21,7 +21,7 @@ competitor:
   ros__parameters:
     joints: [joint1, joint2, joint3, joint4, joint5, joint6, joint7]
     interface_name: position
-trajectory:
+trajectory_driver:
   ros__parameters:
     joints: [joint1, joint2, joint3, joint4, joint5, joint6, joint7]
     command_interfaces: [position]
