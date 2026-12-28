@@ -1,0 +1,3 @@
+<library path="mrp_control">
+  <class name="mrp_control/Simulation" type="mrp_control::Simulation" base_class_type="hardware_interface::SystemInterface"/>
+</library>

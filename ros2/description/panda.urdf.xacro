@@ -55,4 +55,25 @@
   <link name="wrist_optical"/><link name="front_optical"/>
   <xacro:fixed parent="wrist" child="wrist_optical" xyz="0 0 0" rpy="${pi} 0 0"/>
   <xacro:fixed parent="front" child="front_optical" xyz="0 0 0" rpy="${pi} 0 0"/>
+  <ros2_control name="PandaSimulation" type="system">
+    <hardware><plugin>mrp_control/Simulation</plugin></hardware>
+    <xacro:macro name="axis" params="row">
+      <joint name="${row[0]}">
+        <command_interface name="position">
+          <param name="min">${row[2]}</param>
+          <param name="max">${row[3]}</param>
+        </command_interface>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+        <state_interface name="effort"/>
+      </joint>
+    </xacro:macro>
+    <xacro:axis row="${profile.joints[0]}"/>
+    <xacro:axis row="${profile.joints[1]}"/>
+    <xacro:axis row="${profile.joints[2]}"/>
+    <xacro:axis row="${profile.joints[3]}"/>
+    <xacro:axis row="${profile.joints[4]}"/>
+    <xacro:axis row="${profile.joints[5]}"/>
+    <xacro:axis row="${profile.joints[6]}"/>
+  </ros2_control>
 </robot>

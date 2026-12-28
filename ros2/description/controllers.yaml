@@ -1,0 +1,21 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 250
+    use_sim_time: true
+    feedback:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    arm:
+      type: forward_command_controller/ForwardCommandController
+    competitor:
+      type: forward_command_controller/ForwardCommandController
+feedback:
+  ros__parameters:
+    use_local_topics: true
+arm:
+  ros__parameters:
+    joints: [joint1, joint2, joint3, joint4, joint5, joint6, joint7]
+    interface_name: position
+competitor:
+  ros__parameters:
+    joints: [joint1, joint2, joint3, joint4, joint5, joint6, joint7]
+    interface_name: position
