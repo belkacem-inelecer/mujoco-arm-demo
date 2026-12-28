@@ -2,6 +2,14 @@
 
 The equations use `W` for the MuJoCo world frame, `H` for the robot hand, `C` for the camera, and `I` for the pixel image. `q` is the joint position vector, `M` is the mass matrix, `h` collects gravity and velocity effects, and `τ` is generalized joint force.
 
+## Planning the inspection motion
+
+The [quintic generator](../workspaces/mathematical/trajectories/quintic.py) takes seven home angles in radians and the controller settings. Each segment uses its own clock from zero to `travel` seconds. Start the retreat only after inspection. The caller controls the wait between segments. ROS execution belongs to issue #20.
+
+Open [the derivation and numerical checks](QUINTIC.ipynb) with a Python kernel using the project requirements and run all cells. From the repository root, run `python -m unittest tests.test_quintic` to repeat the endpoint and derivative tests.
+## Robot and camera equations
+
+
 | Topic | Equation or operation | Where it is in this project |
 | --- | --- | --- |
 | Forward kinematics | `T_WH = FK(q)` gives hand pose from joint positions. | MuJoCo updates poses through `mj_forward()` in [shared/models/panda.py](../shared/models/panda.py) and [camera utilities](../shared/vision/camera.py). Geometry and joints come from [panda.xml](https://github.com/google-deepmind/mujoco_menagerie/blob/c78175e250ba36b0c131b8886bdce64eb77bb22a/franka_emika_panda/panda.xml). |
