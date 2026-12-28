@@ -74,7 +74,8 @@ class CameraTests(unittest.TestCase):
         self.assertEqual(count_marks(wrist), 7 if missing else 8)
 
         first = frames["wrist"].header.stamp.nanosec
-        for _ in range(49):
+        ticks_per_frame = round(0.1 / cell.model.opt.timestep)
+        for _ in range(ticks_per_frame - 1):  # capture() advances the last tick.
             cell.step()
         capture()
         self.assertEqual(frames["wrist"].header.stamp.nanosec - first, 100_000_000)
