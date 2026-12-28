@@ -74,7 +74,8 @@ def running(*args):
                 process.kill()
 
 
-def display(model: Description, check: bool) -> None:
+def display(model: Description, check: bool):
+    """Return base-relative transforms in headless check mode."""
     with ExitStack() as stack:
         rclpy.init()
         stack.callback(rclpy.try_shutdown)
@@ -106,7 +107,8 @@ def display(model: Description, check: bool) -> None:
                 missing = {f for f in model.frames - {"link0"}
                            if not buffer.can_transform("link0", f, Time())}
                 if not missing:
-                    return
+                    return {f: buffer.lookup_transform("link0", f, Time()).transform
+                            for f in sorted(model.frames - {"link0"})}
                 if time.monotonic() > deadline:
                     raise RuntimeError(f"Missing transforms: {sorted(missing)}")
             time.sleep(0.05)
