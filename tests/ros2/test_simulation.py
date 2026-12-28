@@ -17,7 +17,7 @@ from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import JointState
 from tf2_ros import Buffer, TransformListener
 from rclpy.time import Time
-from std_msgs.msg import UInt64
+from std_msgs.msg import Float64MultiArray, UInt64
 from std_srvs.srv import Trigger
 
 
@@ -43,6 +43,14 @@ class SimulationTests(unittest.TestCase):
         np.testing.assert_allclose(msg.velocity, cell.data.qvel)
         np.testing.assert_allclose(msg.effort, cell.data.qfrc_actuator)
         self.assertNotEqual(msg.position[0], cell.data.ctrl[0])
+        targets = list(cell.data.ctrl[:7])
+        targets[0] = 0.1
+        cell.command(Float64MultiArray(data=targets))
+        # The bridge passes position targets directly. Only MuJoCo computes PD.
+        np.testing.assert_array_equal(cell.data.ctrl[:7], targets)
+        np.testing.assert_array_equal(cell.data.qfrc_applied, 0)
+        cell.command(Float64MultiArray(data=[0.] * 7))  # joint4 violates its limit
+        np.testing.assert_array_equal(cell.data.ctrl[:7], targets)
         cell.data.qpos[0] += 0.1
         cell.data.qvel[0] = 1
         cell.data.ctrl[0] += 0.1

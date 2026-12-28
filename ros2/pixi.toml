@@ -27,9 +27,13 @@ ros-jazzy-ros2launch = ">=0.26.13,<0.27"
 ros-jazzy-ros2service = ">=0.32.13,<0.33"
 ros-jazzy-rosgraph-msgs = ">=2.0.4,<3"
 ros-jazzy-std-srvs = ">=5.3.8,<6"
+ros-jazzy-controller-manager = ">=4.49.0,<5"
+ros-jazzy-joint-state-broadcaster = ">=4.43.0,<5"
+ros-jazzy-forward-command-controller = ">=4.43.0,<5"
+ros-jazzy-ros2controlcli = ">=4.49.0,<5"
 
 [tasks]
-build = "colcon build --base-paths src --packages-select mrp_smoke"
+build = "colcon build --base-paths src --packages-select mrp_smoke mrp_control"
 smoke = { cmd = "bash run-smoke.sh", depends-on = ["build"] }
 test-description = { cmd = "python -m unittest discover -s ../tests/ros2", env = { ROS_AUTOMATIC_DISCOVERY_RANGE = "LOCALHOST", ROS_DOMAIN_ID = "69" } }
 display = { cmd = "python description/display.py", env = { ROS_AUTOMATIC_DISCOVERY_RANGE = "LOCALHOST", ROS_DOMAIN_ID = "68" } }

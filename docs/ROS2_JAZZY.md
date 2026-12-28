@@ -1,6 +1,6 @@
 # Native ROS 2 Jazzy workspace
 
-This local connectivity test builds one ament package with colcon and runs a Python 3.12 node and a C++17 node on Ubuntu 24.04 x86-64. The nodes run directly on Linux, including WSL2. No containers, display, robot, system ROS installation or Python virtual environment are required.
+This workspace builds the smoke test and hardware plugin packages with colcon and runs a Python 3.12 node and a C++17 node on Ubuntu 24.04 x86-64. The nodes run directly on Linux, including WSL2. No containers, display, robot, system ROS installation or Python virtual environment are required.
 
 ## Clean installation
 
@@ -205,3 +205,35 @@ both views in 3D. Cyan lines show the fields of view. The image planes sit
 their optical axes. These are display distances, not measured scene depths.
 Uncheck **Camera planes** to hide the projections while keeping the image panels.
 The 3D display requests both streams and adds PNG encoding work while active.
+
+## Command a simulated joint with ros2_control
+
+From the repository root, build the C++17 hardware plugin before running the
+ROS tests or using the controller manager. Stop other simulations on this domain.
+
+```bash
+cd ros2
+pixi install --locked
+pixi run --locked build
+export ROS_DOMAIN_ID=74 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+pixi run --locked ros2 launch simulation.launch.py control:=true rviz:=true
+```
+
+In a second terminal in `ros2/`, use the same domain. Wait for both controllers
+to become active. The example commands joint1 to 0.12 rad near home.
+
+```bash
+export ROS_DOMAIN_ID=74 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+pixi run --locked ros2 control list_controllers
+pixi run --locked ros2 topic pub --once /arm/commands std_msgs/msg/Float64MultiArray '{data: [0.12, 0, 0, -1.57079, 0, 1.57079, -0.7853]}'
+pixi run --locked ros2 topic echo /feedback/joint_states --once
+```
+
+The simulation owns /joint_states. The hardware plugin reads the seven arm
+measurements and the local feedback broadcaster reports those measurements
+on /feedback/joint_states. Only one active controller may claim the position
+interfaces. The forward controller passes absolute targets in joint1 through
+joint7 order. The internal /mrp/position_targets bridge checks the whole array
+before updating actuator controls. MuJoCo alone applies the model PD gains.
+This simulation bridge is asynchronous and has no real-time guarantees.
+Use `pixi run --locked test-description` for motion and conflicting claim tests.

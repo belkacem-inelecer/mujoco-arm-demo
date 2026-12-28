@@ -1,5 +1,6 @@
 """Own the simulation state and publish physics time through ROS 2."""
 import argparse
+import math
 from contextlib import ExitStack, nullcontext
 from pathlib import Path
 import time
@@ -10,7 +11,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.time import Time
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import JointState
-from std_msgs.msg import UInt64
+from std_msgs.msg import Float64MultiArray, UInt64
 from std_srvs.srv import Trigger
 
 from shared.configuration import resolve
@@ -21,11 +22,11 @@ from shared.vision.ros_cameras import CameraStreams
 
 
 class Cell:
-    def __init__(self, node, settings):
+    def __init__(self, node, settings, control=False):
         scene = settings.scene
         robot = load_robot(settings.robot.name)
         self.model = build(scene.missing_mark, scene.marks, robot)
-        robot.bind(self.model)
+        self.axes = robot.bind(self.model)
         self.data = mujoco.MjData(self.model)
         self.names = [row[0] for row in robot.joints] + ["finger_joint1", "finger_joint2"]
         self.measured = [self.data.joint(name) for name in self.names]
@@ -36,9 +37,21 @@ class Cell:
         self.cameras = CameraStreams(node, self.model)
         self.epoch = 0
         self.restart()
+        if control:
+            node.create_subscription(Float64MultiArray, "/mrp/position_targets", self.command, 1)
         node.create_service(Trigger, "/mrp/reset", self.reset)
         node.get_logger().info(f"{settings.robot.name} marks={scene.marks} "
                                f"missing_mark={scene.missing_mark} dt={self.model.opt.timestep}")
+
+    def command(self, msg):
+        """Pass valid targets to MuJoCo's position actuators without adding a second PD loop."""
+        if len(msg.data) != len(self.axes):
+            return
+        if not all(math.isfinite(q) and axis.lower <= q <= axis.upper
+                   for axis, q in zip(self.axes, msg.data)):
+            return
+        for axis, q in zip(self.axes, msg.data):
+            self.data.ctrl[axis.actuator] = q
 
     def publish_state(self):
         stamp = Time(nanoseconds=round(self.data.time * 1e9))
@@ -105,13 +118,14 @@ def main():
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--gui", choices=["true", "false"], default="false")
     parser.add_argument("--rviz", choices=["true", "false"], default="false")
+    parser.add_argument("--control", choices=["true", "false"], default="false")
     args = parser.parse_args()
     settings = resolve(args.config, [], False)
     rclpy.init()
     node = rclpy.create_node("mrp_simulation")
     try:
         from ros2.description.display import HERE, description, running, state_publisher
-        cell = Cell(node, settings)
+        cell = Cell(node, settings, args.control == "true")
         with ExitStack() as stack:
             stack.callback(cell.cameras.close)
             publisher = stack.enter_context(state_publisher(description("home").urdf, simulation=True))
