@@ -8,7 +8,8 @@ bash "tests/docker/test-$target.sh" "$image"
 
 if [[ $target == mathematical ]]; then
     # Avoid writing Pixi task metadata into the root-owned workspace.
-    docker run --rm --network none -v "$PWD/tests/ros2:/opt/mrp/tests/ros2:ro" -w /opt/mrp/ros2 "$image" \
+    docker run --rm --network none -v "$PWD/tests:/opt/mrp/tests:ro" \
+        -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e MRP_SIM_PYTHON=/opt/simulation/bin/python -w /opt/mrp/ros2 "$image" \
         pixi run --locked python -m unittest discover -s ../tests/ros2
     mounts=()
     for file in bench.py external/mujoco_menagerie/robotiq_2f85 tests; do

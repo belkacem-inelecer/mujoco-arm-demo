@@ -85,3 +85,5 @@ resolve from `link0` in both states within 15 seconds per state.
 | Home | Inspection |
 | --- | --- |
 | ![Panda at home in RViz2](images/panda-home.png) | ![Panda at inspection in RViz2](images/panda-inspection.png) |
+
+See [model consistency](MODEL_CONSISTENCY.md) for simulation interpreter requirements and quantitative checks.
