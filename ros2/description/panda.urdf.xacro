@@ -37,14 +37,22 @@
   </xacro:macro>
   <link name="hand"><xacro:mesh file="hand.stl"/></link>
   <xacro:fixed parent="link7" child="hand" xyz="0 0 0.107" rpy="0 0 ${-pi/4}"/>
-  <xacro:macro name="finger" params="side y yaw">
+  <xacro:macro name="finger" params="side index yaw">
     <link name="${side}_finger"><xacro:mesh file="finger_0.obj"/><xacro:mesh file="finger_1.obj"/></link>
-    <xacro:fixed parent="hand" child="${side}_finger" xyz="0 ${y} 0.0584" rpy="0 0 ${yaw}"/>
+    <joint name="finger_joint${index}" type="prismatic">
+      <parent link="hand"/><child link="${side}_finger"/>
+      <origin xyz="0 0 0.0584" rpy="0 0 ${yaw}"/><axis xyz="0 1 0"/>
+      <limit lower="0" upper="0.04" effort="100" velocity="0.2"/>
+    </joint>
   </xacro:macro>
-  <xacro:finger side="left" y="0.04" yaw="0"/>
-  <xacro:finger side="right" y="-0.04" yaw="${pi}"/>
+  <xacro:finger side="left" index="1" yaw="0"/>
+  <xacro:finger side="right" index="2" yaw="${pi}"/>
   <!-- Camera frames follow MuJoCo (+Y up, -Z viewing direction). -->
   <link name="wrist"/><link name="front"/>
   <xacro:fixed parent="${profile.tool}" child="wrist" xyz="${profile.offset[0]} ${profile.offset[1]} ${profile.offset[2]}" rpy="${pi} 0 0"/>
   <xacro:fixed parent="${profile.base}" child="front" xyz="2.04 -2.75 1.74" rpy="1.063599 0 0.577465"/>
+  <!-- ROS optical axes are +X right, +Y down, +Z forward. -->
+  <link name="wrist_optical"/><link name="front_optical"/>
+  <xacro:fixed parent="wrist" child="wrist_optical" xyz="0 0 0" rpy="${pi} 0 0"/>
+  <xacro:fixed parent="front" child="front_optical" xyz="0 0 0" rpy="${pi} 0 0"/>
 </robot>

@@ -54,7 +54,10 @@ def description(state: str) -> Description:
     if len(positions) != len(joints) or len(pose.joints) != len(joints):
         raise ValueError("Incomplete arm state")
     for joint in joints:
-        limit = joint.find("limit").attrib
+        limits = joint.find("limit")
+        if limits is None:
+            raise ValueError(f"Missing limits for {joint.attrib['name']}")
+        limit = limits.attrib
         value = positions.get(joint.attrib["name"], float("nan"))
         if not float(limit["lower"]) <= value <= float(limit["upper"]):
             raise ValueError(f"Invalid state for {joint.attrib['name']}")
@@ -74,6 +77,13 @@ def running(*args):
                 process.kill()
 
 
+def state_publisher(urdf: str, simulation=False):
+    prefix = Path(get_package_prefix("robot_state_publisher"))
+    params = ["-p", "use_sim_time:=true", "-p", "ignore_timestamp:=true"] if simulation else []
+    return running(prefix / "lib/robot_state_publisher/robot_state_publisher",
+                   "--ros-args", "-p", "robot_description:=" + urdf, *params)
+
+
 def display(model: Description, check: bool):
     """Return base-relative transforms in headless check mode."""
     with ExitStack() as stack:
@@ -86,12 +96,10 @@ def display(model: Description, check: bool):
         buffer = Buffer()
         listener = TransformListener(buffer, node)
         stack.callback(listener.unregister)
-        prefix = Path(get_package_prefix("robot_state_publisher"))
-        rsp = stack.enter_context(running(prefix / "lib/robot_state_publisher/robot_state_publisher",
-                                          "--ros-args", "-p",
-                                          "robot_description:=" + model.urdf))
+        rsp = stack.enter_context(state_publisher(model.urdf))
         viewer = None if check else stack.enter_context(running("rviz2", "-d", str(HERE / "panda.rviz")))
-        msg = JointState(name=list(model.positions), position=list(model.positions.values()))
+        positions = dict(model.positions, finger_joint1=0.04, finger_joint2=0.04)
+        msg = JointState(name=list(positions), position=list(positions.values()))
         deadline = time.monotonic() + 15
         while rclpy.ok():
             if rsp.poll() is not None:

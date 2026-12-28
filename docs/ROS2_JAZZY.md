@@ -132,3 +132,34 @@ rewinds or process restarts. Separate topics have no cross-topic ordering guaran
 
 Run `pixi run --locked test-description` for headless integration tests.
 Prefix it with `MRP_TEST_GUI=true` to exercise the graphical launch.
+
+## Observe measured motion in RViz2
+
+Run from the repository root with the locked Jazzy environment. Use one launch
+per ROS domain. Leave the static pose demo closed in that domain.
+
+```bash
+cd ros2
+export ROS_DOMAIN_ID=74 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+pixi run --locked ros2 launch simulation.launch.py gui:=true rviz:=true
+```
+
+Omit `gui:=true` for RViz alone. Both viewers are optional. With both open,
+use MuJoCo's Control panel to change a joint target slightly and watch the arm
+respond in RViz. No inspection trajectory or planner starts automatically.
+Enable TF in the RViz Displays panel to inspect the frames.
+
+- The simulation publishes one `sensor_msgs/msg/JointState` on `/joint_states`
+  after initialization, reset and each step. Its stamp equals the corresponding
+  `/clock` sample. In a second terminal with the same environment, run
+  `pixi run --locked ros2 topic echo /joint_states --once` from `ros2/`.
+- The configured arm order precedes `finger_joint1` and `finger_joint2`.
+  Position and velocity come from MuJoCo qpos and qvel. Effort comes from
+  generalized actuator force (qfrc_actuator), excluding contact and constraint
+  forces. Arm units are rad, rad/s and N·m. Finger units are m, m/s and N.
+- One robot_state_publisher owns `/tf` and `/tf_static`. It uses simulation time
+  and accepts joint samples across clock resets. RViz consumes the live tree.
+  `hand` is the tool frame. `front` and `wrist` retain MuJoCo camera axes.
+  Their `front_optical` and `wrist_optical` children share the same origins
+  with X right, Y down and Z forward. The change flips local Y and Z, a
+  half-turn around camera X. Camera images are a separate feature.
