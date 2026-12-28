@@ -1,7 +1,6 @@
 """Count isolated orange witness marks in a simulated wrist image."""
 import mujoco
 import numpy as np
-from PIL import Image
 
 
 def find_marks(rgb):
@@ -39,6 +38,8 @@ def snapshot(model, data):
     - Save the front and wrist views as camera.png and wrist.png.
     - Return the mark count from the wrist image.
     """
+    from PIL import Image
+
     mujoco.mj_forward(model, data)
     with mujoco.Renderer(model, height=480, width=640) as renderer:
         for camera, path in [("front", "camera.png"), ("wrist", "wrist.png")]:

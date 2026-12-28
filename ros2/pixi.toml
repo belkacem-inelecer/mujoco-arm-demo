@@ -36,3 +36,4 @@ display = { cmd = "python description/display.py", env = { ROS_AUTOMATIC_DISCOVE
 
 [pypi-dependencies]
 mujoco = "==3.17.0"
+pillow = "==13.0.0"

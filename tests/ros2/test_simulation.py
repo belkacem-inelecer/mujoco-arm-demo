@@ -30,7 +30,7 @@ class SimulationTests(unittest.TestCase):
 
         settings = resolve(None, ["scene.marks=6"], True)
         node = Mock()
-        node.create_publisher.side_effect = lambda *args: Mock()
+        node.create_publisher.side_effect = lambda *args: Mock(get_subscription_count=Mock(return_value=0))
         cell = Cell(node, settings)
         paint = cell.model.material("paint").id
         self.assertEqual(np.count_nonzero(cell.model.geom_matid == paint), 5)

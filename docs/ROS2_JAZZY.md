@@ -64,7 +64,7 @@ pixi run --locked display inspection
 
 Both views use localhost discovery on ROS domain 68. On WSLg, prefix a display
 command with `LIBGL_ALWAYS_SOFTWARE=1` if accelerated rendering fails.
-The grid stays fixed to `link0`. Check **TF** in the Displays panel to inspect
+The grid stays fixed to `link0`. TF is enabled by default to show
 `hand`, `wrist` and `front`. The cameras follow MuJoCo conventions with
 positive Y up and negative Z forward.
 
@@ -147,7 +147,7 @@ pixi run --locked ros2 launch simulation.launch.py gui:=true rviz:=true
 Omit `gui:=true` for RViz alone. Both viewers are optional. With both open,
 use MuJoCo's Control panel to change a joint target slightly and watch the arm
 respond in RViz. No inspection trajectory or planner starts automatically.
-Enable TF in the RViz Displays panel to inspect the frames.
+TF is enabled by default. Use the Displays panel to hide it if needed.
 
 - The simulation publishes one `sensor_msgs/msg/JointState` on `/joint_states`
   after initialization, reset and each step. Its stamp equals the corresponding
@@ -163,3 +163,45 @@ Enable TF in the RViz Displays panel to inspect the frames.
   Their `front_optical` and `wrist_optical` children share the same origins
   with X right, Y down and Z forward. The change flips local Y and Z, a
   half-turn around camera X. Camera images are a separate feature.
+
+## View the front and wrist cameras
+
+The live RViz layout shows **Front image** and **Wrist image** by default.
+Add `gui:=true` to see MuJoCo too.
+
+```bash
+cd ros2
+export ROS_DOMAIN_ID=74 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+pixi run --locked ros2 launch simulation.launch.py rviz:=true
+```
+
+| Image topic | Optical frame | View |
+| --- | --- | --- |
+| `/front/image_raw` | `front_optical` | Fixed external view |
+| `/wrist/image_raw` | `wrist_optical` | Hand-mounted view |
+
+Each subscribed camera publishes `sensor_msgs/msg/Image` at 10 Hz of simulation
+time, using reliable, volatile delivery with a one-frame queue. Images are
+640 × 480 RGB8 with 1,920 bytes per row. Both views use the same physics
+timestamp as the corresponding joint state and clock sample. Rendering is
+synchronous and may slow wall-time playback. Reset restarts the capture schedule.
+
+To inspect a message in a second terminal, use the same directory and exports.
+
+```bash
+pixi run --locked ros2 topic echo /wrist/image_raw sensor_msgs/msg/Image --once --no-arr
+```
+
+Run `pixi run --locked test-description` to verify both streams. The camera
+test places the arm at the inspection pose and checks the received wrist
+pixels for eight marks or seven with the missing-mark fixture. The live
+cell starts at home. This test does not command an inspection trajectory.
+Without a display, the launch uses EGL unless MUJOCO_GL is already set.
+The Docker images use OSMesa.
+
+The **Camera planes** display subscribes to `/mrp/camera_planes` and draws
+both views in 3D. Cyan lines show the fields of view. The image planes sit
+1.35 m ahead of the front camera and 0.28 m ahead of the wrist camera along
+their optical axes. These are display distances, not measured scene depths.
+Uncheck **Camera planes** to hide the projections while keeping the image panels.
+The 3D display requests both streams and adds PNG encoding work while active.
