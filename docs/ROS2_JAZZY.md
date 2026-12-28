@@ -240,6 +240,84 @@ Use `pixi run --locked test-description` for motion and conflicting claim tests.
 
 ## Execute a timed arm trajectory
 
+### Why use JointTrajectoryController?
+
+Use the forward controller (`arm`) when your code supplies each position
+command directly. Use `JointTrajectoryController` (`trajectory_driver`) when
+you know where each joint should be at specific times. It fills in the
+positions between waypoints, monitors tracking error and reports whether
+the arm reached its goal. A future MoveIt 2 planner can supply those
+waypoints. Today a ROS 2 action client supplies them.
+
+### From a goal to simulated motion
+
+```mermaid
+flowchart TD
+    A[ROS 2 action client] -->|/trajectory/follow_joint_trajectory| B[Validation and cancellation gate]
+    B -->|/trajectory_driver/follow_joint_trajectory| C[JointTrajectoryController]
+    C -->|Seven position targets in radians| D[C++ hardware interface]
+    D -->|/mrp/position_targets| E[Python simulation bridge]
+    E -->|data.ctrl| F[MuJoCo Panda actuators]
+    F -->|Joint torques| G[Simulated Panda]
+    G -->|Measured joint states| E
+    E -->|/joint_states| D
+    D -->|Position and velocity| C
+    C -->|Feedback and result| B
+    B -->|Feedback and result| A
+```
+
+- **Input** — Send all seven joint names, the measured starting positions (rad) and at least one target. Start
+  at zero seconds and increase `time_from_start` at each waypoint. Supply
+  velocities (rad/s) and optionally accelerations (rad/s²) consistently
+  across the trajectory. The [gate](../ros2/description/trajectory.py)
+  checks the starting pose, timing and joint limits before execution.
+- **Output** — At a configured 250 Hz, the controller manager updates
+  [the controller](../ros2/description/controllers.yaml). The
+  [C++ interface](../ros2/src/mrp_control/system.cpp) sends position
+  commands to the [simulation bridge](../shared/simulation/ros_cell.py).
+  The client receives desired, actual and error samples plus a final result.
+
+### How the controller fills in positions
+
+For one joint between times $t_0$ and $t_1$, let $s=t-t_0$ be elapsed
+seconds and $T=t_1-t_0$ be the segment duration. The values supplied at
+both ends determine the polynomial for the desired position $q_d$.
+
+| Endpoint data | Interpolation | Desired position |
+| --- | --- | --- |
+| Position | Linear | $q_d=q_0+(q_1-q_0)s/T$ |
+| Position and velocity | Cubic | $q_d=a_0+a_1s+a_2s^2+a_3s^3$ |
+| Position, velocity and acceleration | Quintic | $q_d=a_0+a_1s+a_2s^2+a_3s^3+a_4s^4+a_5s^5$ |
+
+The controller chooses the coefficients to match both endpoint positions
+and every supplied derivative. For example, a linear move from 0 to 0.4 rad
+in 2 seconds commands 0.2 rad after 1 second. The measured angle may lag.
+
+### How MuJoCo turns position into torque
+
+The Panda model supplies proportional position feedback and velocity
+damping. For each arm joint, before torque limits apply,
+
+$$
+\tau = K_p(q_d-q)-K_d\dot{q}
+$$
+
+Here $q_d$ is the actuator target after input limits, $q$ is the measured
+angle and $\dot{q}$ is the measured angular velocity. The first term pulls
+toward the target. The second opposes motion, even at the target.
+
+| Joints | $K_p$ (N·m/rad) | $K_d$ (N·m·s/rad) | Torque limit (N·m) |
+| --- | ---: | ---: | ---: |
+| 1–2 | 4500 | 450 | ±87 |
+| 3–4 | 3500 | 350 | ±87 |
+| 5–7 | 2000 | 200 | ±12 |
+
+These gains come from `gainprm` and `biasprm` on actuators 1–7 in
+`external/mujoco_menagerie/franka_emika_panda/panda.xml`. For example,
+joint 1 at rest with a 0.01 rad position error produces 45 N·m.
+
+### Run the trajectory controller
+
 Build the hardware plugin as above. Select the trajectory controller in place
 of the forward controller. Both command the same seven position interfaces.
 
