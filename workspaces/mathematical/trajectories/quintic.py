@@ -39,4 +39,6 @@ def inspection_segments(home: Vector, settings: Controller) -> tuple[Segment, Se
     target = home.copy()
     for joint, offset in settings.joint_offsets():
         target[joint - 1] += offset
+    home.flags.writeable = False
+    target.flags.writeable = False
     return Segment(home, target, settings.travel), Segment(target, home, settings.travel)

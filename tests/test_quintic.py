@@ -49,3 +49,9 @@ class QuinticTests(unittest.TestCase):
         home[:] = 0.
         np.testing.assert_array_equal(approach.sample(0.)[0], HOME)
         np.testing.assert_array_equal(retreat.sample(3.)[0], HOME)
+
+    def test_planned_endpoints_are_read_only(self):
+        for segment in inspection_segments(HOME, DEFAULT.controller):
+            for endpoint in (segment.start, segment.end):
+                with self.assertRaises(ValueError):
+                    endpoint[0] = 1.
