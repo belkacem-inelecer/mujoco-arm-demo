@@ -7,7 +7,7 @@ from shared.configuration import DEFAULT
 from shared.models.adapter import load_robot
 from shared.models.panda import initialize
 from shared.scenes.cell import build
-from shared.tasks.flange_inspection import inspection_viewer
+from shared.simulation.viewer import inspection_viewer
 
 
 def main() -> None:

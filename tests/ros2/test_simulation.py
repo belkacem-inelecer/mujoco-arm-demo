@@ -1,0 +1,71 @@
+"""Exercise the ROS launch entry point in an isolated test domain."""
+import os
+from pathlib import Path
+import signal
+import subprocess
+import tempfile
+import time
+import unittest
+
+import rclpy
+from rclpy.qos import QoSProfile, DurabilityPolicy
+from rosgraph_msgs.msg import Clock
+from std_msgs.msg import UInt64
+from std_srvs.srv import Trigger
+
+
+class SimulationTests(unittest.TestCase):
+    def test_clock_and_reset(self):
+        with tempfile.TemporaryDirectory() as folder:
+            config = Path(folder) / "scene.yaml"
+            config.write_text("scene: {marks: 6, missing_mark: true}")
+            with (Path(folder) / "launch.log").open("w+") as log:
+                process = subprocess.Popen(
+                    ["ros2", "launch", "simulation.launch.py", f"config:={config}",
+                     "gui:=" + os.environ.get("MRP_TEST_GUI", "false")],
+                    stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+                try:
+                    self.verify_clock(process)
+                finally:
+                    if process.poll() is None:
+                        os.killpg(process.pid, signal.SIGINT)
+                        try:
+                            process.wait(timeout=8)
+                        except subprocess.TimeoutExpired:
+                            os.killpg(process.pid, signal.SIGKILL)
+                            process.wait()
+                    log.seek(0)
+                    output = log.read()
+                    if process.returncode:
+                        print(output)
+                self.assertIn("marks=6 missing_mark=True", output)
+
+    def verify_clock(self, process):
+        rclpy.init()
+        self.addCleanup(rclpy.try_shutdown)
+        node = rclpy.create_node("clock_probe")
+        self.addCleanup(node.destroy_node)
+        ticks, epochs = [], []
+        node.create_subscription(Clock, "/clock",
+            lambda m: ticks.append(m.clock.sec * 10**9 + m.clock.nanosec), 10)
+        node.create_subscription(UInt64, "/mrp/epoch", lambda m: epochs.append(m.data),
+                                 QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+        reset = node.create_client(Trigger, "/mrp/reset")
+
+        def wait_for(condition):
+            deadline = time.monotonic() + 20
+            while not condition():
+                self.assertIsNone(process.poll(), "launch exited early")
+                self.assertLess(time.monotonic(), deadline, "ROS discovery or clock timeout")
+                rclpy.spin_once(node, timeout_sec=0.1)
+
+        wait_for(lambda: len(ticks) >= 100 and epochs and reset.service_is_ready())
+        self.assertTrue(all(b > a for a, b in zip(ticks, ticks[1:])))
+        self.assertTrue(all(t % 2_000_000 == 0 for t in ticks))
+        boundary, epoch = len(ticks), epochs[-1]
+        pending = reset.call_async(Trigger.Request())
+        wait_for(lambda: pending.done() and epochs[-1] == epoch + 1 and 0 in ticks[boundary:])
+        self.assertTrue(pending.result().success)
+        self.assertEqual(pending.result().message, f"epoch={epoch + 1}")
+        after = ticks[-1]
+        wait_for(lambda: ticks[-1] > after)
