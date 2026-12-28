@@ -87,3 +87,48 @@ resolve from `link0` in both states within 15 seconds per state.
 | ![Panda at home in RViz2](images/panda-home.png) | ![Panda at inspection in RViz2](images/panda-inspection.png) |
 
 See [model consistency](MODEL_CONSISTENCY.md) for simulation interpreter requirements and quantitative checks.
+
+## Launch the MuJoCo cell
+
+Run one simulation per ROS domain. From the repository root, select either
+headless or graphical mode. Stop the first process with Ctrl+C before switching.
+
+```bash
+cd ros2
+pixi install --locked
+export ROS_DOMAIN_ID=74 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+pixi run --locked ros2 launch simulation.launch.py
+pixi run --locked ros2 launch simulation.launch.py gui:=true
+```
+
+Append `config:=/absolute/path/to/scene.yaml` to either command. The existing
+[configuration rules](CONFIGURATION.md) apply. For example, this partial file
+loads the flange cell with six pads and one missing paint mark.
+
+```yaml
+scene:
+  marks: 6
+  missing_mark: true
+```
+
+From another terminal in `ros2/` on the same machine, inspect time and reset.
+
+```bash
+export ROS_DOMAIN_ID=74 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+pixi run --locked ros2 topic echo /clock --once
+pixi run --locked ros2 service call /mrp/reset std_srvs/srv/Trigger '{}'
+pixi run --locked ros2 topic echo /mrp/epoch --once --qos-durability transient_local
+```
+
+The simulation starts at the home keyframe. It runs physics without a planner.
+The node publishes `rosgraph_msgs/msg/Clock` after each step using MuJoCo time
+and uses the monotonic host clock only for pacing. Set `use_sim_time=true`
+on consumers. Rendering can slow wall-time progress without skipping steps.
+
+Reset clears MuJoCo state, restores home, increments the transient-local
+`std_msgs/msg/UInt64` epoch and publishes zero time before stepping again.
+Epochs start at 1 per process. Clear cached state on epoch changes, clock
+rewinds or process restarts. Separate topics have no cross-topic ordering guarantee.
+
+Run `pixi run --locked test-description` for headless integration tests.
+Prefix it with `MRP_TEST_GUI=true` to exercise the graphical launch.

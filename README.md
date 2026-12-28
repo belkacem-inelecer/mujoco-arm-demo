@@ -72,6 +72,8 @@ The [configuration guide](docs/CONFIGURATION.md) explains YAML overrides and rep
 
 The current inspection uses a [preset joint trajectory](workspaces/mathematical/controllers/panda.py). The [shared task](shared/tasks/flange_inspection.py) advances the simulation and asks the [vision module](shared/vision/camera.py) for a count. The verdict does not steer the arm.
 
+Launch the [ROS 2 MuJoCo cell](docs/ROS2_JAZZY.md#launch-the-mujoco-cell) for headless or graphical physics with `/clock` and reset support.
+
 The [ROS 2 Jazzy check](docs/ROS2_JAZZY.md) verifies Python and C++ communication separately. The [MoveIt workspace](workspaces/moveit/README.md) tracks planner integration. MoveIt does not yet drive this inspection.
 
 | Guide | What it covers |

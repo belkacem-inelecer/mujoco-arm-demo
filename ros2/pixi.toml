@@ -23,9 +23,16 @@ ros-jazzy-robot-state-publisher = ">=3.3.4,<4"
 ros-jazzy-tf2-ros-py = ">=0.36.23,<0.37"
 ros-jazzy-sensor-msgs = ">=5.3.8,<6"
 ros-jazzy-srdfdom = ">=2.0.7,<3"
+ros-jazzy-ros2launch = ">=0.26.13,<0.27"
+ros-jazzy-ros2service = ">=0.32.13,<0.33"
+ros-jazzy-rosgraph-msgs = ">=2.0.4,<3"
+ros-jazzy-std-srvs = ">=5.3.8,<6"
 
 [tasks]
 build = "colcon build --base-paths src --packages-select mrp_smoke"
 smoke = { cmd = "bash run-smoke.sh", depends-on = ["build"] }
 test-description = { cmd = "python -m unittest discover -s ../tests/ros2", env = { ROS_AUTOMATIC_DISCOVERY_RANGE = "LOCALHOST", ROS_DOMAIN_ID = "69" } }
 display = { cmd = "python description/display.py", env = { ROS_AUTOMATIC_DISCOVERY_RANGE = "LOCALHOST", ROS_DOMAIN_ID = "68" } }
+
+[pypi-dependencies]
+mujoco = "==3.17.0"
