@@ -3,9 +3,13 @@ import os
 from pathlib import Path
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import Mock, patch
+
+import numpy as np
 
 import rclpy
 from rclpy.qos import QoSProfile, DurabilityPolicy
@@ -15,6 +19,27 @@ from std_srvs.srv import Trigger
 
 
 class SimulationTests(unittest.TestCase):
+    def test_scene_and_home_state(self):
+        root = Path(__file__).resolve().parents[2]
+        with patch.object(sys, "path", [str(root), *sys.path]):
+            from shared.configuration import resolve
+            from shared.simulation.ros_cell import Cell
+
+        settings = resolve(None, ["scene.marks=6"], True)
+        cell = Cell(Mock(), settings)
+        paint = cell.model.material("paint").id
+        self.assertEqual(np.count_nonzero(cell.model.geom_matid == paint), 5)
+        cell.step()
+        cell.data.qpos[0] += 0.1
+        cell.data.qvel[0] = 1
+        cell.data.ctrl[0] += 0.1
+        cell.reset(Trigger.Request(), Trigger.Response())
+        self.assertEqual(cell.data.time, 0)
+        home = cell.model.key("home")
+        np.testing.assert_array_equal(cell.data.qpos, home.qpos)
+        np.testing.assert_array_equal(cell.data.qvel, home.qvel)
+        np.testing.assert_array_equal(cell.data.ctrl, home.ctrl)
+
     def test_clock_and_reset(self):
         with tempfile.TemporaryDirectory() as folder:
             config = Path(folder) / "scene.yaml"
