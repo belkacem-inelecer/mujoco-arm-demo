@@ -198,3 +198,10 @@ pixels for eight marks or seven with the missing-mark fixture. The live
 cell starts at home. This test does not command an inspection trajectory.
 Without a display, the launch uses EGL unless MUJOCO_GL is already set.
 The Docker images use OSMesa.
+
+The **Camera planes** display subscribes to `/mrp/camera_planes` and draws
+both views in 3D. Cyan lines show the fields of view. The image planes sit
+1.35 m ahead of the front camera and 0.28 m ahead of the wrist camera along
+their optical axes. These are display distances, not measured scene depths.
+Uncheck **Camera planes** to hide the projections while keeping the image panels.
+The 3D display requests both streams and adds PNG encoding work while active.

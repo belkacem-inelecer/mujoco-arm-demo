@@ -39,16 +39,23 @@ Visualization Manager:
         Value: /wrist/image_raw
         Reliability Policy: Reliable
         Durability Policy: Volatile
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Camera planes
+      Enabled: true
+      Topic:
+        Value: /mrp/camera_planes
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
   Tools:
     - Class: rviz_default_plugins/Interact
     - Class: rviz_default_plugins/MoveCamera
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 2.2
-      Pitch: 0.35
-      Yaw: 5.2
+      Distance: 4.85
+      Pitch: 0.88
+      Yaw: 5.97
       Focal Point:
-        X: 0.25
-        Y: 0
-        Z: 0.45
+        X: 0.9
+        Y: -1.1
+        Z: 0.8

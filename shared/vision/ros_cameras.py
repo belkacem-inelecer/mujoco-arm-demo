@@ -3,6 +3,9 @@ from array import array
 
 import mujoco
 from sensor_msgs.msg import Image
+from visualization_msgs.msg import Marker, MarkerArray
+
+from shared.vision.camera_planes import camera_markers
 
 
 class CameraStreams:
@@ -14,6 +17,8 @@ class CameraStreams:
             camera: node.create_publisher(Image, f"/{camera}/image_raw", 1)
             for camera in ("front", "wrist")
         }
+        self.face_id = 0
+        self.planes = node.create_publisher(MarkerArray, "/mrp/camera_planes", 1)
         self.renderer = None
         self.next_ns = 0
 
@@ -30,8 +35,12 @@ class CameraStreams:
         if now < self.next_ns:
             return
         self.next_ns = now + self.PERIOD_NS
+        draw = self.planes.get_subscription_count() > 0
+        markers = MarkerArray()
+        # Alternate IDs so RViz replaces the texture instead of layering old frames.
+        self.face_id = 2 - self.face_id
         for name, publisher in self.publishers.items():
-            if publisher.get_subscription_count() == 0:
+            if not draw and publisher.get_subscription_count() == 0:
                 continue
             if self.renderer is None:
                 self.renderer = mujoco.Renderer(self.model, height=480, width=640)
@@ -45,3 +54,11 @@ class CameraStreams:
             msg.step = msg.width * 3
             msg.data = array("B", rgb.tobytes())
             publisher.publish(msg)
+            if draw:
+                fovy = self.model.camera(name).fovy[0]
+                face, lines = camera_markers(name, msg.header, rgb, fovy)
+                face.id = self.face_id
+                remove = Marker(header=msg.header, ns=name, id=2 - self.face_id, action=Marker.DELETE)
+                markers.markers.extend([remove, face, lines])
+        if draw:
+            self.planes.publish(markers)

@@ -1,5 +1,6 @@
 """Receive both ROS images at a known inspection pose without any viewer."""
 import os
+from io import BytesIO
 from pathlib import Path
 import sys
 import time
@@ -8,6 +9,8 @@ from unittest.mock import patch
 
 import numpy as np
 import rclpy
+from PIL import Image as PNG
+from visualization_msgs.msg import Marker, MarkerArray
 from sensor_msgs.msg import Image
 
 if not os.environ.get("DISPLAY"):
@@ -41,6 +44,8 @@ class CameraTests(unittest.TestCase):
 
     def receive(self, node, cell, settings, missing):
         frames = {}
+        planes: list[MarkerArray] = []
+        node.create_subscription(MarkerArray, "/mrp/camera_planes", planes.append, 1)
         for name in ("front", "wrist"):
             node.create_subscription(Image, f"/{name}/image_raw",
                                      lambda msg, key=name: frames.update({key: msg}),
@@ -52,11 +57,20 @@ class CameraTests(unittest.TestCase):
 
         def capture():
             frames.clear()
+            planes.clear()
             cell.step()
             deadline = time.monotonic() + 10
-            while len(frames) < 2 and time.monotonic() < deadline:
+            while (len(frames) < 2 or not planes) and time.monotonic() < deadline:
                 rclpy.spin_once(node, timeout_sec=0.1)
             self.assertEqual(set(frames), {"front", "wrist"})
+            self.assertTrue(planes)
+            faces = [m for m in planes[-1].markers if m.type == Marker.TRIANGLE_LIST]
+            self.assertEqual({m.ns for m in faces}, set(frames))
+            for face in faces:
+                self.assertEqual(face.header, frames[face.ns].header)
+                self.assertEqual(len(face.uv_coordinates), 6)
+                with PNG.open(BytesIO(face.texture.data)) as image:
+                    self.assertEqual(image.tobytes(), bytes(frames[face.ns].data))
 
         for index, offset in settings.controller.joint_offsets():
             cell.data.joint(f"joint{index}").qpos[0] += offset
