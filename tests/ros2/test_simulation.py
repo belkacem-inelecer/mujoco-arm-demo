@@ -109,9 +109,16 @@ class SimulationTests(unittest.TestCase):
                                          for f in ("hand", "wrist_optical", "front_optical")))
         for topic in ("/joint_states", "/tf", "/tf_static"):
             self.assertEqual(node.count_publishers(topic), 1, topic)
+        # Match a delivered TF stamp rather than relying on DDS callback order.
+        def matching_sample():
+            stamp = buffer.lookup_transform("link0", "hand", Time()).header.stamp
+            return (Time.from_msg(stamp).nanoseconds in ticks
+                    and any(m.header.stamp == stamp for m in reversed(samples)))
+
+        wait_for(matching_sample)
         stamp = buffer.lookup_transform("link0", "hand", Time()).header.stamp
-        wait_for(lambda: any(m.header.stamp == stamp for m in samples) and Time.from_msg(stamp).nanoseconds in ticks)
-        self.assertIn(Time.from_msg(stamp).nanoseconds, ticks)
+        measured = next(msg for msg in reversed(samples) if msg.header.stamp == stamp)
+        self.verify_pose(buffer, measured)
         self.assertGreater(np.ptp([msg.position[1] for msg in samples]), 0)
         boundary, epoch = len(ticks), epochs[-1]
         pending = reset.call_async(Trigger.Request())
@@ -120,3 +127,20 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(pending.result().message, f"epoch={epoch + 1}")
         after = ticks[-1]
         wait_for(lambda: ticks[-1] > after)
+
+    def verify_pose(self, buffer, measured):
+        from description.display import description
+
+        root = Path(__file__).resolve().parents[2]
+        with patch.object(sys, "path", [str(root), *sys.path]):
+            from tests.compare_models import compare
+
+        model = description("home")
+        stamp = Time.from_msg(measured.header.stamp)
+        frames = {}
+        for name in model.frames - {"link0"}:
+            tf = buffer.lookup_transform("link0", name, stamp).transform
+            p, q = tf.translation, tf.rotation
+            frames[name] = ([p.x, p.y, p.z], [q.w, q.x, q.y, q.z])
+        joints = dict(zip(measured.name, measured.position, strict=True))
+        compare(model.urdf, model.srdf, {"live": {"joints": joints, "frames": frames}})
