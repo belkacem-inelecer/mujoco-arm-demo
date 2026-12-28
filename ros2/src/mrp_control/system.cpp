@@ -16,6 +16,8 @@ class Simulation final : public hardware_interface::SystemInterface {
   std::mutex mutex_;
   Sample::ConstSharedPtr latest_;
   rclcpp::Subscription<Sample>::SharedPtr feedback_;
+  rclcpp::Subscription<Targets>::SharedPtr requests_;
+  Targets::ConstSharedPtr request_;
   rclcpp::Publisher<Targets>::SharedPtr targets_;
   std::vector<std::string> names_;
   std::vector<double> last_;
@@ -25,6 +27,13 @@ class Simulation final : public hardware_interface::SystemInterface {
     names_.clear();
     for (const auto &joint : get_hardware_info().joints) names_.push_back(joint.name);
     targets_ = get_node()->create_publisher<Targets>("/mrp/position_targets", 1);
+    // A fresh, identical request must still take effect after a cell reset.
+    // The request may refresh a matching controller output, never supply it.
+    requests_ = get_node()->create_subscription<Targets>("/arm/commands", 1,
+      [this](Targets::ConstSharedPtr request) {
+        std::lock_guard<std::mutex> guard(mutex_);
+        request_ = request;
+      });
     feedback_ = get_node()->create_subscription<Sample>("/joint_states", 1,
       [this](Sample::ConstSharedPtr sample) {
         if (sample->name.size() < names_.size() ||
@@ -60,7 +69,16 @@ class Simulation final : public hardware_interface::SystemInterface {
       if (!std::isfinite(q)) return Result::OK;
       targets.data.push_back(q);
     }
-    if (targets.data != last_ && targets_->get_subscription_count()) {
+    if (!targets_->get_subscription_count()) return Result::OK;
+    bool refresh = false;
+    {
+      std::lock_guard<std::mutex> guard(mutex_);
+      if (request_ && request_->data == targets.data) {
+        refresh = true;
+        request_.reset();
+      }
+    }
+    if (targets.data != last_ || refresh) {
       targets_->publish(targets);
       last_ = targets.data;
     }

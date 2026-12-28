@@ -9,6 +9,7 @@ import rclpy
 from controller_manager_msgs.srv import ConfigureController, LoadController, SwitchController
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
+from std_srvs.srv import Trigger
 
 
 class ControlTest(unittest.TestCase):
@@ -42,9 +43,21 @@ class ControlTest(unittest.TestCase):
         self.assertTrue(call("load_controller", LoadController, name="competitor"))
         self.assertTrue(call("configure_controller", ConfigureController, name="competitor"))
         self.assertFalse(call("switch_controller", SwitchController,
-                              activate_controllers=["competitor"], strictness=2))
-        commands.publish(Float64MultiArray(data=[0.12, 0., 0., -1.57079, 0., 1.57079, -0.7853]))
-        wait(lambda: abs(samples[-1].position[samples[-1].name.index("joint1")] - .12) < .005)
+                              activate_controllers=["competitor"], strictness=SwitchController.Request.STRICT))
+        target = Float64MultiArray(data=[0.12, 0., 0., -1.57079, 0., 1.57079, -0.7853])
+
+        def joint1():
+            return samples[-1].position[samples[-1].name.index("joint1")]
+
+        commands.publish(target)
+        wait(lambda: abs(joint1() - .12) < .005)
+        reset = node.create_client(Trigger, "/mrp/reset")
+        wait(reset.service_is_ready)
+        result = reset.call_async(Trigger.Request())
+        wait(lambda: result.done() and abs(joint1()) < .01)
+        self.assertTrue(result.result().success)
+        commands.publish(target)
+        wait(lambda: abs(joint1() - .12) < .005)
         self.assertEqual(len(samples[-1].velocity), 7)
         self.assertEqual(len(samples[-1].effort), 7)
 
