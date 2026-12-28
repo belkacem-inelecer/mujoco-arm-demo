@@ -265,4 +265,5 @@ ROS_DOMAIN_ID=81 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST pixi run --locked pytho
 ```
 
 The test moves joint1 by 0.12 rad over two simulation seconds, checks the
-interpolated feedback slope, then forces a tracking failure on the return.
+interpolated feedback slope against `/clock`, then exercises separate path
+and final goal tolerance failures.
