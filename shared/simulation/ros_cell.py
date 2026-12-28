@@ -1,6 +1,6 @@
 """Own the simulation state and publish physics time through ROS 2."""
 import argparse
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from pathlib import Path
 import time
 
@@ -9,6 +9,7 @@ import rclpy
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.time import Time
 from rosgraph_msgs.msg import Clock
+from sensor_msgs.msg import JointState
 from std_msgs.msg import UInt64
 from std_srvs.srv import Trigger
 
@@ -25,6 +26,9 @@ class Cell:
         self.model = build(scene.missing_mark, scene.marks, robot)
         robot.bind(self.model)
         self.data = mujoco.MjData(self.model)
+        self.names = [row[0] for row in robot.joints] + ["finger_joint1", "finger_joint2"]
+        self.measured = [self.data.joint(name) for name in self.names]
+        self.joints = node.create_publisher(JointState, "/joint_states", 10)
         self.clock = node.create_publisher(Clock, "/clock", 10)
         self.epochs = node.create_publisher(UInt64, "/mrp/epoch", QoSProfile(
             depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
@@ -34,15 +38,21 @@ class Cell:
         node.get_logger().info(f"{settings.robot.name} marks={scene.marks} "
                                f"missing_mark={scene.missing_mark} dt={self.model.opt.timestep}")
 
-    def publish_time(self):
+    def publish_state(self):
         stamp = Time(nanoseconds=round(self.data.time * 1e9))
-        self.clock.publish(Clock(clock=stamp.to_msg()))
+        msg = JointState(name=self.names)
+        msg.header.stamp = stamp.to_msg()
+        msg.position = [float(j.qpos[0]) for j in self.measured]
+        msg.velocity = [float(j.qvel[0]) for j in self.measured]
+        msg.effort = [float(j.qfrc_actuator[0]) for j in self.measured]
+        self.clock.publish(Clock(clock=msg.header.stamp))
+        self.joints.publish(msg)
 
     def restart(self):
         initialize(self.model, self.data)
         self.epoch += 1
         self.epochs.publish(UInt64(data=self.epoch))
-        self.publish_time()
+        self.publish_state()
 
     def reset(self, request, response):
         self.restart()
@@ -52,10 +62,12 @@ class Cell:
 
     def step(self):
         mujoco.mj_step(self.model, self.data)
-        self.publish_time()
+        # Refresh derived forces and frame poses at the integrated timestamp.
+        mujoco.mj_forward(self.model, self.data)
+        self.publish_state()
 
 
-def run(node, cell, gui):
+def run(node, cell, gui, publisher):
     """Pace physics with monotonic time independently of the ROS clock."""
     view = nullcontext()
     if gui:
@@ -65,6 +77,8 @@ def run(node, cell, gui):
         deadline = time.monotonic()
         redraw = deadline
         while rclpy.ok() and (viewer is None or viewer.is_running()):
+            if publisher.poll() is not None:
+                raise RuntimeError("robot_state_publisher exited")
             rclpy.spin_once(node, timeout_sec=0)
             if not rclpy.ok():
                 break
@@ -85,12 +99,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--gui", choices=["true", "false"], default="false")
+    parser.add_argument("--rviz", choices=["true", "false"], default="false")
     args = parser.parse_args()
     settings = resolve(args.config, [], False)
     rclpy.init()
     node = rclpy.create_node("mrp_simulation")
     try:
-        run(node, Cell(node, settings), args.gui == "true")
+        from ros2.description.display import HERE, description, running, state_publisher
+        cell = Cell(node, settings)
+        with ExitStack() as stack:
+            publisher = stack.enter_context(state_publisher(description("home").urdf, simulation=True))
+            if args.rviz == "true":
+                stack.enter_context(running("rviz2", "-d", str(HERE / "panda.rviz"),
+                                            "--ros-args", "-p", "use_sim_time:=true"))
+            run(node, cell, args.gui == "true", publisher)
     except KeyboardInterrupt:
         pass
     finally:

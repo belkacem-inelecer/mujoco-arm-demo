@@ -14,6 +14,9 @@ import numpy as np
 import rclpy
 from rclpy.qos import QoSProfile, DurabilityPolicy
 from rosgraph_msgs.msg import Clock
+from sensor_msgs.msg import JointState
+from tf2_ros import Buffer, TransformListener
+from rclpy.time import Time
 from std_msgs.msg import UInt64
 from std_srvs.srv import Trigger
 
@@ -26,10 +29,20 @@ class SimulationTests(unittest.TestCase):
             from shared.simulation.ros_cell import Cell
 
         settings = resolve(None, ["scene.marks=6"], True)
-        cell = Cell(Mock(), settings)
+        node = Mock()
+        node.create_publisher.side_effect = lambda *args: Mock()
+        cell = Cell(node, settings)
         paint = cell.model.material("paint").id
         self.assertEqual(np.count_nonzero(cell.model.geom_matid == paint), 5)
+        cell.data.qpos[0] += 0.02
         cell.step()
+        msg = cell.joints.publish.call_args.args[0]
+        self.assertEqual(msg.header.stamp, cell.clock.publish.call_args.args[0].clock)
+        self.assertEqual(msg.name, [f"joint{i}" for i in range(1, 8)] + ["finger_joint1", "finger_joint2"])
+        np.testing.assert_allclose(msg.position, cell.data.qpos)
+        np.testing.assert_allclose(msg.velocity, cell.data.qvel)
+        np.testing.assert_allclose(msg.effort, cell.data.qfrc_actuator)
+        self.assertNotEqual(msg.position[0], cell.data.ctrl[0])
         cell.data.qpos[0] += 0.1
         cell.data.qvel[0] = 1
         cell.data.ctrl[0] += 0.1
@@ -71,6 +84,11 @@ class SimulationTests(unittest.TestCase):
         node = rclpy.create_node("clock_probe")
         self.addCleanup(node.destroy_node)
         ticks, epochs = [], []
+        samples: list[JointState] = []
+        node.create_subscription(JointState, "/joint_states", samples.append, 10)
+        buffer = Buffer()
+        listener = TransformListener(buffer, node)
+        self.addCleanup(listener.unregister)
         node.create_subscription(Clock, "/clock",
             lambda m: ticks.append(m.clock.sec * 10**9 + m.clock.nanosec), 10)
         node.create_subscription(UInt64, "/mrp/epoch", lambda m: epochs.append(m.data),
@@ -87,6 +105,14 @@ class SimulationTests(unittest.TestCase):
         wait_for(lambda: len(ticks) >= 100 and epochs and reset.service_is_ready())
         self.assertTrue(all(b > a for a, b in zip(ticks, ticks[1:])))
         self.assertTrue(all(t % 2_000_000 == 0 for t in ticks))
+        wait_for(lambda: samples and all(buffer.can_transform("link0", f, Time())
+                                         for f in ("hand", "wrist_optical", "front_optical")))
+        for topic in ("/joint_states", "/tf", "/tf_static"):
+            self.assertEqual(node.count_publishers(topic), 1, topic)
+        stamp = buffer.lookup_transform("link0", "hand", Time()).header.stamp
+        wait_for(lambda: any(m.header.stamp == stamp for m in samples) and Time.from_msg(stamp).nanoseconds in ticks)
+        self.assertIn(Time.from_msg(stamp).nanoseconds, ticks)
+        self.assertGreater(np.ptp([msg.position[1] for msg in samples]), 0)
         boundary, epoch = len(ticks), epochs[-1]
         pending = reset.call_async(Trigger.Request())
         wait_for(lambda: pending.done() and epochs[-1] == epoch + 1 and 0 in ticks[boundary:])

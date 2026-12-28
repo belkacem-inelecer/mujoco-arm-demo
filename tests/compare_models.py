@@ -48,14 +48,20 @@ def check_structure(model, urdf, srdf):
         name = joint.attrib["name"]
         axis = model.joint(name)
         body = model.body(int(axis.bodyid[0]))
-        limit = joint.find("limit").attrib
+        limits = joint.find("limit")
+        if limits is None:
+            raise ValueError(f"Missing limits for {joint.attrib['name']}")
+        limit = limits.attrib
         np.testing.assert_allclose([float(limit[k]) for k in ("lower", "upper")],
                                    axis.range, atol=1e-9, rtol=0, err_msg=f"{name} limits")
         for field, attr, expected in (("axis", "xyz", axis.axis), ("origin", "xyz", body.pos)):
-            actual = [float(x) for x in joint.find(field).attrib[attr].split()]
+            element = joint.find(field)
+            if element is None:
+                raise ValueError(f"Missing {field} for {name}")
+            actual = [float(x) for x in element.attrib[attr].split()]
             np.testing.assert_allclose(actual, expected, atol=1e-9, rtol=0, err_msg=f"{name} {field}")
     bodies = {model.body(i).name for i in range(1, model.nbody)} - {"nest"}
-    expected = bodies | CAMERAS
+    expected = bodies | CAMERAS | {f"{camera}_optical" for camera in CAMERAS}
     if {link.attrib["name"] for link in robot.findall("link")} != expected:
         raise ValueError("Robot frame mismatch")
     contacts = {tuple(sorted((pair.attrib["link1"], pair.attrib["link2"])))
@@ -89,8 +95,13 @@ def compare(urdf, srdf, states):
             raise ValueError(f"{label}: incomplete transform tree")
         errors = []
         for name in sorted(frames):
-            frame = data.camera(name) if name in CAMERAS else data.body(name)
-            mm, deg = pose_error(frame.xpos, frame.xmat, sample["frames"][name])
+            source = name.removesuffix("_optical")
+            frame = data.camera(source) if source in CAMERAS else data.body(source)
+            matrix = frame.xmat
+            if name != source:
+                # Flip camera-local Y and Z from MuJoCo to ROS optical axes.
+                matrix = (matrix.reshape(3, 3) * [1, -1, -1]).ravel()
+            mm, deg = pose_error(frame.xpos, matrix, sample["frames"][name])
             if not (mm <= MAX_MM and deg <= MAX_DEG):
                 raise ValueError(f"{label}/{name}: {mm:.6f} mm, {deg:.6f} deg")
             errors.append((mm, deg))
