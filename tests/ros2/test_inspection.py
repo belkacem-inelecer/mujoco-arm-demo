@@ -129,3 +129,90 @@ class InspectionTests(unittest.TestCase):
         self.assertEqual(outcome.status, GoalStatus.STATUS_ABORTED)
         self.assertEqual(outcome.result.outcome, "TIMEOUT")
         self.assertIn("hold_confirmed=True", outcome.result.message)
+
+
+class HoldingFailureTests(unittest.TestCase):
+    def test_rejected_cancel_and_invalid_feedback(self):
+        """Exercise the public inspection action with controlled ROS feedback."""
+        from action_msgs.srv import CancelGoal
+        from rosgraph_msgs.msg import Clock
+
+        for failure in ("rejected", "malformed", "stale"):
+            with self.subTest(failure=failure):
+                self.check_failure(failure, CancelGoal, Clock)
+
+    def check_failure(self, failure, cancel_type, clock_type):
+        rclpy.init()
+        node = rclpy.create_node("mrp_hold_fault_probe")
+        client = ActionClient(node, Inspect, "/mrp/inspect")
+        states = node.create_publisher(JointState, "/joint_states", 1)
+        clock = node.create_publisher(clock_type, "/clock", 1)
+        broken = False
+        begin = time.monotonic()
+
+        def publish():
+            now = time.monotonic() - begin + 1
+            timestamp = clock_type()
+            timestamp.clock.sec = int(now)
+            timestamp.clock.nanosec = int((now % 1) * 1e9)
+            clock.publish(timestamp)
+            names = [f"joint{i}" for i in range(1, 8)]
+            msg = JointState(name=names, position=[0., 0., 0., -1.57, 0., 1.57, -.78],
+                             velocity=[0.]*7)
+            msg.header.stamp = timestamp.clock
+            if broken and failure == "malformed":
+                msg.name = ["other"] * 7
+            if broken and failure == "stale":
+                msg.header.stamp.sec = 0
+                msg.header.stamp.nanosec = 0
+            states.publish(msg)
+
+        def cancel(_request, response):
+            response.return_code = (cancel_type.Response.ERROR_REJECTED
+                                    if failure == "rejected" else cancel_type.Response.ERROR_NONE)
+            return response
+
+        service = node.create_service(cancel_type,
+                                      "/trajectory/follow_joint_trajectory/_action/cancel_goal",
+                                      cancel)
+        timer = node.create_timer(.02, publish)
+        process = subprocess.Popen(
+            [sys.executable, "-m", "description.inspection"],
+            cwd=ROOT / "ros2", start_new_session=True,
+        )
+
+        def wait(condition, timeout=15):
+            end = time.monotonic() + timeout
+            while not condition():
+                self.assertIsNone(process.poll())
+                self.assertLess(time.monotonic(), end)
+                rclpy.spin_once(node, timeout_sec=.02)
+        try:
+            wait(client.server_is_ready)
+            feedback: list[str] = []
+            goal = InspectionTests.send(client, wait, "mathematical", feedback)
+            self.assertTrue(goal.accepted)
+            wait(lambda: "home" in feedback)
+            broken = True
+            canceled = goal.cancel_goal_async()
+            wait(canceled.done)
+            result = goal.get_result_async()
+            wait(result.done)
+            outcome = result.result()
+            self.assertEqual(outcome.status, GoalStatus.STATUS_ABORTED, outcome.result.message)
+            self.assertIn("hold_confirmed=False", outcome.result.message)
+            # A failed stop must retain the fault until an operator restarts the server.
+            self.assertFalse(InspectionTests.send(client, wait, "mathematical", []).accepted)
+        finally:
+            if process.poll() is None:
+                os.killpg(process.pid, signal.SIGINT)
+                try:
+                    process.wait(timeout=15)
+                except subprocess.TimeoutExpired:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    process.wait()
+            node.destroy_timer(timer)
+            node.destroy_service(service)
+            client.destroy()
+            node.destroy_node()
+            rclpy.try_shutdown()

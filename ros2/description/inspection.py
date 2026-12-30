@@ -1,8 +1,8 @@
 """Run a validated YAML inspection task through either existing planner."""
 import argparse
 from contextlib import suppress
-from pathlib import Path
 import os
+from pathlib import Path
 import signal
 import subprocess
 import sys
@@ -12,7 +12,9 @@ import time
 
 import numpy as np
 import rclpy
+from action_msgs.msg import GoalStatus
 from action_msgs.srv import CancelGoal
+from control_msgs.action import FollowJointTrajectory
 from mrp_interfaces.action import Inspect
 from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.callback_groups import ReentrantCallbackGroup
@@ -41,6 +43,7 @@ class Inspection(Node):
         self.config_path = config
         self.owner = Lock()
         self.stopping = False
+        self.faulted = False
         self.process: subprocess.Popen | None = None
         self.sample: tuple[float, JointState] | None = None
         self.clock: tuple[float, float] | None = None
@@ -50,6 +53,9 @@ class Inspection(Node):
         self.create_subscription(Clock, "/clock", self.observe_clock, 1, callback_group=group)
         self.stop_motion = self.create_client(
             CancelGoal, "/trajectory/follow_joint_trajectory/_action/cancel_goal", callback_group=group)
+        self.motion_result = self.create_client(
+            FollowJointTrajectory.Impl.GetResultService,
+            "/trajectory/follow_joint_trajectory/_action/get_result", callback_group=group)
         self.server = ActionServer(
             self, Inspect, "/mrp/inspect", self.execute, goal_callback=self.accept,
             cancel_callback=lambda _: CancelResponse.ACCEPT, callback_group=group,
@@ -62,7 +68,7 @@ class Inspection(Node):
         self.clock = (time.monotonic(), msg.clock.sec + msg.clock.nanosec * 1e-9)
 
     def accept(self, request) -> GoalResponse:
-        if request.task != self.task.name or request.mode not in ("mathematical", "moveit"):
+        if self.faulted or request.task != self.task.name or request.mode not in ("mathematical", "moveit"):
             return GoalResponse.REJECT
         if request.mode == "moveit":
             defaults = resolve(None, [], False)
@@ -89,8 +95,21 @@ class Inspection(Node):
 
     def initialized(self) -> bool:
         now = time.monotonic()
-        return bool(self.sample and self.clock and now - self.sample[0] < 1
-                    and now - self.clock[0] < 1 and self.stop_motion.service_is_ready())
+        sample, clock = self.sample, self.clock
+        if not sample or not clock or now - sample[0] >= 1 or now - clock[0] >= 1:
+            return False
+        msg = sample[1]
+        if not len(msg.name) == len(msg.position) == len(msg.velocity):
+            return False
+        if len(set(msg.name)) != len(msg.name):
+            return False
+        arm = {f"joint{i}" for i in range(1, 8)}
+        if not arm <= set(msg.name):
+            return False
+        if not all(np.isfinite(q) for q in (*msg.position, *msg.velocity)):
+            return False
+        stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        return 0 <= clock[1] - stamp <= .25 and self.stop_motion.service_is_ready()
 
     def kill_planner(self) -> None:
         if self.process is not None and self.process.poll() is None:
@@ -115,6 +134,23 @@ class Inspection(Node):
             time.sleep(.02)
         if not future.done() or future.exception():
             return False
+        response = future.result()
+        if response.return_code != CancelGoal.Response.ERROR_NONE:
+            return False
+        # An acknowledgment alone does not establish that motion ownership ended.
+        for info in response.goals_canceling:
+            if not self.motion_result.wait_for_service(timeout_sec=.5):
+                return False
+            request = FollowJointTrajectory.Impl.GetResultService.Request(goal_id=info.goal_id)
+            result = self.motion_result.call_async(request)
+            while not result.done() and time.monotonic() < deadline:
+                time.sleep(.02)
+            if not result.done() or result.exception():
+                return False
+            if result.result().status not in (
+                GoalStatus.STATUS_SUCCEEDED, GoalStatus.STATUS_CANCELED, GoalStatus.STATUS_ABORTED
+            ):
+                return False
         since = None
         while time.monotonic() < deadline:
             if self.initialized():
@@ -123,7 +159,7 @@ class Inspection(Node):
                 stamp = sample[1].header.stamp
                 current = stamp.sec + stamp.nanosec * 1e-9
                 velocities = sample[1].velocity
-                if len(velocities) >= 7 and all(abs(v) < .04 for v in velocities):
+                if all(abs(v) < .04 for v in velocities):
                     if since is None or current < since:
                         since = current
                     if current - since >= .1:
@@ -206,9 +242,12 @@ class Inspection(Node):
             return Inspect.Result(success=True, outcome=outcome, marks=marks, message="Task completed")
         except (Interrupted, TimeoutError, RuntimeError, ValueError, OSError) as error:
             held = self.hold()
+            self.faulted = not held
             message = f"{state}: {error or 'Cancellation requested'}; hold_confirmed={held}"
             outcome = "CANCELLED" if isinstance(error, Interrupted) else (
                 "TIMEOUT" if isinstance(error, TimeoutError) else "FAILED")
+            if isinstance(error, Interrupted) and not held:
+                outcome = "FAILED"
             if isinstance(error, Interrupted) and held and goal.is_cancel_requested:
                 goal.canceled()
             else:

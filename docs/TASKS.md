@@ -94,9 +94,13 @@ file before submitting goals.
 
 Cancel the inspection goal through a ROS action client using its goal handle.
 The server terminates the active planner process, requests cancellation on
-the trajectory action and checks measured speeds below 0.04 rad/s for
+the trajectory action, checks the cancellation response and waits for each
+affected goal to reach a terminal status. It then verifies valid, fresh
+feedback from all seven arm joints with measured speeds below 0.04 rad/s for
 100 ms of simulation time. It reports a canceled goal only after holding
-is confirmed. If holding cannot be confirmed, it aborts with the diagnostic.
+is confirmed. If holding cannot be confirmed, it aborts with the diagnostic and rejects
+subsequent inspection goals until an operator restores the controller and
+restarts the task server.
 
 A second inspection goal is rejected until the first finishes or its
 cancellation cleanup completes. Ownership applies to this inspection action.
@@ -135,6 +139,8 @@ ROS_DOMAIN_ID=93 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST MUJOCO_GL=egl pixi run 
 The action test verifies all six feedback states, both available planners,
 return home, observable capture results, rejection of an overlapping owner,
 an invalid mode, cancellation during approach followed by reuse, and an
-approach timeout with confirmed holding. Transition checks independently
+approach timeout with confirmed holding. Controlled ROS fixtures also verify
+rejected trajectory cancellation, malformed feedback and stale feedback.
+Each causes an aborted task and prevents a new owner after an unconfirmed stop. Transition checks independently
 reject cycles, invalid timeouts and duplicate YAML keys. All test files
 remain under `tests/`.
