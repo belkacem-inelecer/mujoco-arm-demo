@@ -28,3 +28,13 @@ Revisit [backlog issue #76](https://github.com/belkacem-inelecer/mujoco-arm-demo
 4. Share ROS integration test setup and teardown.
 
 Open the [interactive report](html/architecture-review-2026-12-30.html) in a browser. Follow the [review workflow](FEATURE_WORKFLOW.md#after-the-v100-roadmap) before scheduling changes.
+
+## Shared task execution
+
+The [inspection task](TASKS.md) uses `config/inspection.yaml` for validated
+transitions and timing. The pure transition model lives in
+`shared/tasks/machine.py`. The ROS action server lives in
+`ros2/description/inspection.py`, and its public type is
+`ros2/src/mrp_interfaces/action/Inspect.action`. It invokes the existing
+planner commands and shared trajectory executor. Runtime ownership and
+cancellation belong to the server. All task tests live under `tests/`.

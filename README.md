@@ -37,6 +37,11 @@ docker compose run --rm mathematical-headless python /opt/mrp/main.py --snapshot
 
 Both services use the same [mathematical image](docs/DOCKER_MATHEMATICAL.md). The GUI uses the host display. The headless service saves a snapshot in its Compose volume. See the image guide to save frames and run settings on the host.
 
+### Run the inspection task
+
+Follow the [task guide](docs/TASKS.md) to run one YAML inspection sequence
+with either planner and observe progress through the ROS inspection action.
+
 ### Check MoveIt
 
 Use `docker compose up --build moveit-headless` to plan from home to inspection with static workcell collision checking or `docker compose up --build moveit` to replay the planned path in RViz2. See [all four services and persistent logs](docs/COMPOSE.md).
@@ -85,6 +90,8 @@ The [ROS 2 Jazzy check](docs/ROS2_JAZZY.md) verifies Python and C++ communicatio
 | [API documentation](docs/DOXYGEN.md) | Generate and browse Doxygen locally |
 | [Coding standards](docs/CODING_STANDARDS.md) | Project conventions and selected tools |
 | [Architecture backlog](docs/MODULAR_ARCHITECTURE.md#deferred-architecture-review) | Four proposals for review after the v1.0.0 roadmap |
+| [Inspection task](docs/TASKS.md) | YAML states, action progress, cancellation and timeouts |
+| [Notebooks](docs/NOTEBOOKS.md) | Mathematical checks and Jupyter kernel setup |
 | [Feature workflow](docs/FEATURE_WORKFLOW.md) | Issues, branches, review and merging |
 
 ## Download only the two robot models

@@ -33,13 +33,15 @@ ros-jazzy-forward-command-controller = ">=4.43.0,<5"
 ros-jazzy-ros2controlcli = ">=4.49.0,<5"
 ros-jazzy-joint-trajectory-controller = ">=4.43.0,<5"
 ros-jazzy-ros2action = ">=0.32.13,<0.33"
+ros-jazzy-rosidl-default-generators = ">=1.6.1,<2"
 
 [tasks]
-build = "colcon build --base-paths src ../tests/ros2/mrp_smoke --packages-select mrp_smoke mrp_control"
+build = "colcon build --base-paths src ../tests/ros2/mrp_smoke --packages-select mrp_smoke mrp_control mrp_interfaces"
 smoke = { cmd = "bash ../tests/ros2/run-smoke.sh", depends-on = ["build"] }
-test-description = { cmd = "python -m unittest discover -s ../tests/ros2", env = { ROS_AUTOMATIC_DISCOVERY_RANGE = "LOCALHOST", ROS_DOMAIN_ID = "69" } }
+test-description = { cmd = "bash -c 'source install/setup.bash && python -m unittest discover -s ../tests/ros2'", env = { ROS_AUTOMATIC_DISCOVERY_RANGE = "LOCALHOST", ROS_DOMAIN_ID = "69" } }
 display = { cmd = "python description/display.py", env = { ROS_AUTOMATIC_DISCOVERY_RANGE = "LOCALHOST", ROS_DOMAIN_ID = "68" } }
 
 [pypi-dependencies]
 mujoco = "==3.17.0"
 pillow = "==13.0.0"
+ipykernel = ">=7.4, <8"

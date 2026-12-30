@@ -11,6 +11,8 @@
 !ros2/simulation.launch.py
 !tests/ros2/mrp_smoke/**
 !ros2/src/mrp_control/**
+!ros2/src/mrp_interfaces/**
+!config/inspection.yaml
 !ros2/description/**
 !external/mujoco_menagerie/franka_emika_panda/panda.xml
 !external/mujoco_menagerie/franka_emika_panda/LICENSE
