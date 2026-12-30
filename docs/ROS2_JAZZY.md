@@ -31,6 +31,14 @@ pixi run --locked smoke
 
 The smoke task builds the package, sources the overlay and starts both installed executables. Expect a zero exit code and `PASS Python 3.12 -> C++17 -> Python 3.12`. Stop here for the standard verification. To rebuild from scratch, repeat in a new checkout without the generated directories.
 
+If CMake still references the old smoke-test location after updating an
+existing checkout, refresh just that package from `ros2/` and retry.
+
+```bash
+pixi run --locked colcon build --base-paths ../tests/ros2/mrp_smoke --cmake-clean-cache
+pixi run --locked smoke
+```
+
 ## What passes
 
 Each invocation uses its own namespace under `/mrp/smoke`. Python publishes a fresh UUID on the relative request topic. C++ returns the same payload with the prefix `cpp17:` on the reply topic. Both messages are `std_msgs/msg/String`. Python retries during discovery. A missing or unrelated reply fails after ten seconds of wall time. The launcher stops the responder on exit.
@@ -45,7 +53,7 @@ To inspect the workspace interactively, run `pixi shell`, then `source install/s
 
 ## Reproducibility
 
-The [manifest](../ros2/pixi.toml) selects RoboStack Jazzy and conda-forge. The [lockfile](../ros2/pixi.lock) records the exact Linux package builds and hashes, including Python 3.12.16, GCC 15.3.0, rclcpp 28.1.22 and rclpy 7.1.12. ROS dependencies are declared in the [package manifest](../ros2/src/mrp_smoke/package.xml). Review any lockfile update separately and repeat the clean build. Use the locked Pixi environment for this package instead of mixing binary distributions. It does not populate /opt/ros.
+The [manifest](../ros2/pixi.toml) selects RoboStack Jazzy and conda-forge. The [lockfile](../ros2/pixi.lock) records the exact Linux package builds and hashes, including Python 3.12.16, GCC 15.3.0, rclcpp 28.1.22 and rclpy 7.1.12. ROS dependencies are declared in the [package manifest](../tests/ros2/mrp_smoke/package.xml). Review any lockfile update separately and repeat the clean build. Use the locked Pixi environment for this package instead of mixing binary distributions. It does not populate /opt/ros.
 
 The simulation uses its existing pinned Python requirements separately. The repository pins MuJoCo Menagerie to `c78175e250ba36b0c131b8886bdce64eb77bb22a` for both Panda and Robotiq. From the repository root, inspect the authoritative revision with `git ls-tree HEAD external/mujoco_menagerie`. Fetch it with `git submodule update --init external/mujoco_menagerie` before running simulation regressions. Models are unnecessary for the message exchange. ROS integration with MuJoCo belongs to M04.
 

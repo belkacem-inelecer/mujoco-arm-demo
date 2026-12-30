@@ -11,7 +11,9 @@ WORKDIR /opt/mrp/ros2
 COPY ros2/pixi.toml ros2/pixi.lock ./
 RUN pixi install --locked && rm -rf /root/.cache/rattler
 COPY ros2/src/ src/
-COPY ros2/run-smoke.sh ros2/simulation.launch.py .
+COPY ros2/simulation.launch.py .
+COPY tests/ros2/run-smoke.sh /opt/mrp/tests/ros2/
+COPY tests/ros2/mrp_smoke/ /opt/mrp/tests/ros2/mrp_smoke/
 COPY ros2/description/ description/
 RUN pixi run --locked build
 WORKDIR /opt/mrp
@@ -31,7 +33,8 @@ USER root
 WORKDIR /opt/mrp/workspaces/moveit
 COPY workspaces/moveit/pixi.toml workspaces/moveit/pixi.lock ./
 RUN pixi install --locked && rm -rf /root/.cache/rattler
-COPY workspaces/moveit/CMakeLists.txt workspaces/moveit/check_planner.cpp ./
+COPY workspaces/moveit/CMakeLists.txt ./
+COPY tests/ros2/check_planner.cpp /opt/mrp/tests/ros2/
 COPY workspaces/moveit/src/planner.cpp src/planner.cpp
 RUN pixi run --locked build
 USER ubuntu

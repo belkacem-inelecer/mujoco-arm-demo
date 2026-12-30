@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - name: Build and test
         shell: bash
-        run: bash docker/ci.sh ${{ matrix.target }} 2>&1 | tee ci.log
+        run: bash tests/docker/ci.sh ${{ matrix.target }} 2>&1 | tee ci.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

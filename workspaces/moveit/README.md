@@ -83,9 +83,9 @@ The invalid target must exit with a nonzero status. The script checks that
 failure explicitly. Endpoints must be within 0.001 of the requested poses
 using MoveIt's joint group distance. Paths can differ between runs.
 
-For the image check, run `bash docker/ci.sh moveit` from the repository root.
+For the image check, run `bash tests/docker/ci.sh moveit` from the repository root.
 The [Docker test](../../tests/docker/test-moveit.sh) also retains the
-[plugin-only check](check_planner.cpp) to distinguish installation failures
+[plugin-only check](../../tests/ros2/check_planner.cpp) to distinguish installation failures
 from model or planning errors.
 
 To check the local RViz replay, keep `bash plan.sh --rviz` running. From

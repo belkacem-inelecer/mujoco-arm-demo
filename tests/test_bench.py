@@ -1,6 +1,6 @@
 import unittest
 
-from bench import build, cycle
+from tests.bench import build, cycle
 
 
 class GripperTests(unittest.TestCase):

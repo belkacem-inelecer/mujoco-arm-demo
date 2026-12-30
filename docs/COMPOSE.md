@@ -45,19 +45,19 @@ from the repository root with Docker Compose and the pinned model submodule.
 
 ```bash
 git submodule update --init external/mujoco_menagerie
-bash docker/ci.sh mathematical
-bash docker/ci.sh moveit
+bash tests/docker/ci.sh mathematical
+bash tests/docker/ci.sh moveit
 ```
 
 Both jobs build their image, check the headless verdict and its persisted copy,
 and run the ROS 2 exchange offline. The mathematical job also runs unittest
 discovery with the gripper fixtures mounted read-only. MoveIt checks plugin
 loading, both named planning directions and rejection of unknown poses. Add future suites to the target matrix and dispatch them in
-`docker/ci.sh` when they need separate jobs.
+`tests/docker/ci.sh` when they need separate jobs.
 
 Download `logs-mathematical` or `logs-moveit` from the Actions run for 14 days.
 To verify failure propagation in a disposable checkout, add a file named
 `tests/test_ci_failure.py` containing `raise RuntimeError("CI failure fixture")`.
 Run `set -o pipefail` in Bash followed by
-`bash docker/ci.sh mathematical 2>&1 | tee ci.log`. Expect a nonzero exit
+`bash tests/docker/ci.sh mathematical 2>&1 | tee ci.log`. Expect a nonzero exit
 and the fixture error in the log. Discard the fixture before submitting.
