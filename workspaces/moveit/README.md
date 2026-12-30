@@ -2,8 +2,8 @@
 
 Plan between the named poses `home` and `inspection`. This workspace uses
 OMPL's RRTConnect planner and displays the computed joint path in RViz2.
-It operates independently of the mathematical workspace and sends no
-trajectory commands to MuJoCo.
+Use `--rviz` to replay a geometric path or [execute in MuJoCo](#execute-in-mujoco)
+with `--execute`. Only execution sends commands to the controller.
 
 ## Try it with Docker
 
@@ -43,6 +43,90 @@ bash plan.sh home inspection
 bash plan.sh --rviz inspection home
 ```
 
+## Execute in MuJoCo
+
+Use the default Panda cell with open fingers. Close any preview on the same
+domain first. Preview states are synthetic. Use an isolated domain and wait
+for each move to finish before sending another.
+
+### Local execution
+
+After building the MoveIt workspace as above, launch the simulation from
+the repository root in terminal 1. Wait for `trajectory_driver` to activate.
+
+```bash
+cd ros2
+export ROS_DOMAIN_ID=74 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+pixi run --locked build
+pixi run --locked ros2 launch simulation.launch.py control:=true controller:=trajectory gui:=true rviz:=true
+```
+
+In terminal 2, start from the repository root in a fresh shell. Run one
+command at a time. The arm holds at inspection until you request home.
+
+```bash
+cd workspaces/moveit
+export ROS_DOMAIN_ID=74
+bash plan.sh --execute inspection
+bash plan.sh --execute home
+```
+
+An explicit target uses seven angles in radians ordered joint1 through joint7.
+
+```bash
+bash plan.sh --execute --joints 0 0.15 0 -1.93079 0 2.08079 -0.7853
+```
+
+### Docker execution
+
+Run from the repository root. Both terminals use the same container because
+the Compose services have networking disabled. The default Compose command
+remains a preview. In terminal 1, run
+
+```bash
+docker compose build moveit
+docker compose run --rm --name mrp-execution moveit bash -c 'cd /opt/mrp/ros2 && exec pixi run --locked ros2 launch simulation.launch.py control:=true controller:=trajectory gui:=true rviz:=true'
+```
+
+After controller activation, run these commands individually in terminal 2.
+
+```bash
+docker exec mrp-execution bash plan.sh --execute inspection
+docker exec mrp-execution bash plan.sh --execute home
+```
+
+Stop the launch in terminal 1 with Ctrl+C when finished.
+
+### Execution and verification
+
+1. [Execution preparation](launch/execute_plan.py) reads the next
+   `/joint_states` message, checks that its age is within 0.25 simulation seconds of
+   `/clock`, orders arm positions by name and adds a measured
+   start pose to a temporary SRDF. Each request plans again, including retreat.
+2. RRTConnect checks the static scene. A blocked goal stops the command
+   before dispatch. MuJoCo also checks the exported waypoints for contacts.
+3. The controller linearly interpolates the position samples, spaced 20 ms
+   apart in simulation time. This preserves the exported corners. Duration
+   depends on path length. There is no acceleration or jerk guarantee.
+4. [Both planners](../../ros2/description/trajectory_client.py) send the same
+   `FollowJointTrajectory` action to `/trajectory/follow_joint_trajectory`.
+   The gate checks start consistency, timing and joint limits. The client
+   reports maximum absolute tracking error in radians and waits for success.
+   A timeout can leave motion unconfirmed. Check controller state before retrying.
+
+From `ros2/`, run this headless test with both workspaces built.
+
+```bash
+ROS_DOMAIN_ID=86 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST MUJOCO_GL=egl pixi run --locked python -m unittest discover -s ../tests/ros2 -p test_control.py -k moveit_execution
+```
+
+The blocked fixture goal produced no action feedback and measured drift
+remained within 0.005 rad. Both moves reached the named targets within
+0.03 rad per joint. A local run reconstructed 11,569 measured states with
+zero contacts or arm position and speed violations. Sample counts vary.
+These are sampled simulation checks. They do not guarantee continuous
+clearance or cover a modified workcell.
+
 ## Follow a plan through the code
 
 1. [plan.sh](plan.sh) creates a temporary directory. The
@@ -65,7 +149,7 @@ bash plan.sh --rviz inspection home
    samples and publishes `/joint_states`. The state publisher computes TF
    for the [RViz view](config/plan.rviz). The four-second playback is a
    visualization speed. The path has no execution timing or velocity
-   guarantees. Issue #23 covers execution.
+   guarantees. Execution uses a separate clock described above.
 
 ## Static workcell
 
