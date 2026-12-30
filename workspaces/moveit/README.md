@@ -100,14 +100,15 @@ Stop the launch in terminal 1 with Ctrl+C when finished.
 ### Execution and verification
 
 1. [Execution preparation](launch/execute_plan.py) reads the next
-   `/joint_states` message, orders arm positions by name and adds a measured
+   `/joint_states` message, checks that its age is within 0.25 simulation seconds of
+   `/clock`, orders arm positions by name and adds a measured
    start pose to a temporary SRDF. Each request plans again, including retreat.
 2. RRTConnect checks the static scene. A blocked goal stops the command
    before dispatch. MuJoCo also checks the exported waypoints for contacts.
 3. The controller linearly interpolates the position samples, spaced 20 ms
    apart in simulation time. This preserves the exported corners. Duration
    depends on path length. There is no acceleration or jerk guarantee.
-4. [Both planners](../../shared/trajectory_client.py) send the same
+4. [Both planners](../../ros2/description/trajectory_client.py) send the same
    `FollowJointTrajectory` action to `/trajectory/follow_joint_trajectory`.
    The gate checks start consistency, timing and joint limits. The client
    reports maximum absolute tracking error in radians and waits for success.

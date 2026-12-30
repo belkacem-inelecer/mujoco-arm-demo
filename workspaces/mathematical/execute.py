@@ -8,7 +8,7 @@ from rclpy.duration import Duration
 from trajectory_msgs.msg import JointTrajectoryPoint
 
 from shared.configuration import resolve
-from shared.trajectory_client import dispatch, measured_positions
+from ros2.description.trajectory_client import dispatch, measured_positions
 from workspaces.mathematical.planning import Planner
 
 

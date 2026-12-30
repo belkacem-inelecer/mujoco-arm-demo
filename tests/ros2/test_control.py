@@ -37,8 +37,8 @@ class ControlTest(unittest.TestCase):
         samples: list[JointState] = []
         node.create_subscription(JointState, "/feedback/joint_states", samples.append, 10)
 
-        def wait(condition):
-            deadline = time.monotonic() + 35
+        def wait(condition, timeout=35):
+            deadline = time.monotonic() + timeout
             while not condition():
                 self.assertIsNone(launch.poll())
                 self.assertLess(time.monotonic(), deadline, "Controller discovery or motion timeout")
@@ -263,7 +263,7 @@ class ControlTest(unittest.TestCase):
         from unittest.mock import patch
 
         from control_msgs.action._follow_joint_trajectory import FollowJointTrajectory_FeedbackMessage
-        from description.trajectory import limits
+        from tempfile import TemporaryFile
 
         with patch.object(sys, "path", [str(ROOT), *sys.path]):
             from shared.scenes.cell import build
@@ -279,11 +279,15 @@ class ControlTest(unittest.TestCase):
         workspace = ROOT / "workspaces/moveit"
 
         def run(*args):
-            process = subprocess.Popen(
-                ["bash", "plan.sh", "--execute", *args], cwd=workspace, start_new_session=True)
-            self.addCleanup(self.stop, process)
-            wait(lambda: process.poll() is not None)
-            return process.returncode
+            with TemporaryFile(mode="w+") as log:
+                process = subprocess.Popen(
+                    ["bash", "plan.sh", "--execute", *args], cwd=workspace,
+                    start_new_session=True, stdout=log, stderr=subprocess.STDOUT,
+                )
+                self.addCleanup(self.stop, process)
+                wait(lambda: process.poll() is not None, timeout=90)
+                log.seek(0)
+                return process.returncode, log.read()
 
         def angles(state):
             return np.array([state.position[state.name.index(f"joint{i}")] for i in range(1, 8)])
@@ -294,24 +298,30 @@ class ControlTest(unittest.TestCase):
         before = angles(samples[-1])
         first = len(samples)
         blocked = ["0", ".3", "0", "-2.29079", "0", "2.59079", "-.7853"]
-        self.assertNotEqual(run("--joints", *blocked), 0)
+        code, output = run("--joints", *blocked)
+        self.assertNotEqual(code, 0)
+        self.assertIn("Collision at requested", output)
         self.assertFalse(feedback)
         for state in samples[first:]:
             np.testing.assert_allclose(angles(state), before, atol=.005)
         for pose in ("inspection", "home"):
             start = angles(samples[-1])
             feedback.clear()
-            self.assertEqual(run(pose), 0)
+            code, output = run(pose)
+            self.assertEqual(code, 0, output)
             self.assertTrue(feedback)
             np.testing.assert_allclose(feedback[0].feedback.desired.positions, start, atol=.01)
             np.testing.assert_allclose(angles(samples[-1]), list(description(pose).positions.values()),
                                        atol=.03)
 
-
         # Reconstruct the complete measured Panda pose, including both fingers.
         model = build()
         data = mujoco.MjData(model)
-        bounds = limits()
+        # Reference the MJCF position ranges and independent Panda speed limits.
+        bounds = {
+            f"joint{i}": (*model.joint(f"joint{i}").range, 2.175 if i <= 4 else 2.61)
+            for i in range(1, 8)
+        }
         self.assertTrue(measured)
         for msg in measured:
             for name, q, v in zip(msg.name, msg.position, msg.velocity, strict=True):
@@ -322,3 +332,35 @@ class ControlTest(unittest.TestCase):
             mujoco.mj_forward(model, data)
             self.assertEqual(data.ncon, 0, msg.header.stamp)
         print(f"PASS {len(measured)} measured states without contact or arm limit violations")
+
+    def test_start_feedback(self) -> None:
+        """Reject an absent source or a sample from an earlier simulation time."""
+        from threading import Event, Thread
+        from description.trajectory_client import measured_positions
+
+        rclpy.init()
+        self.addCleanup(rclpy.try_shutdown)
+        node = rclpy.create_node("mrp_stale_probe")
+        self.addCleanup(node.destroy_node)
+        with self.assertRaisesRegex(RuntimeError, "No joint feedback"):
+            measured_positions(node)
+
+        states = node.create_publisher(JointState, "/joint_states", 1)
+        clock = node.create_publisher(Clock, "/clock", 1)
+        stop = Event()
+
+        def publish():
+            now = Clock()
+            now.clock.sec = 8
+            while not stop.wait(.02):
+                states.publish(JointState(name=["joint1"], position=[0.]))
+                clock.publish(now)
+
+        thread = Thread(target=publish)
+        thread.start()
+        try:
+            with self.assertRaisesRegex(RuntimeError, "Stale"):
+                measured_positions(node)
+        finally:
+            stop.set()
+            thread.join()

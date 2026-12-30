@@ -15,7 +15,7 @@ from preview_plan import prepare
 from description.display import description
 from shared.models.panda import initialize
 from shared.scenes.cell import build
-from shared.trajectory_client import dispatch, measured_positions
+from ros2.description.trajectory_client import dispatch, measured_positions
 
 
 def prepare_motion(node, folder: Path, args: list[str]) -> None:

@@ -4,6 +4,7 @@ from action_msgs.msg import GoalStatus
 from control_msgs.action import FollowJointTrajectory as Follow
 from rclpy.action import ActionClient
 from rclpy.wait_for_message import wait_for_message
+from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import JointState
 
 
@@ -12,6 +13,13 @@ def measured_positions(node) -> dict[str, float]:
     received, state = wait_for_message(JointState, node, "/joint_states", time_to_wait=5.)
     if not received:
         raise RuntimeError("No joint feedback")
+    received, now = wait_for_message(Clock, node, "/clock", time_to_wait=2.)
+    if not received:
+        raise RuntimeError("No simulation clock")
+    stamp = state.header.stamp
+    age = (now.clock.sec - stamp.sec) + (now.clock.nanosec - stamp.nanosec) * 1e-9
+    if not 0 <= age <= .25:
+        raise RuntimeError("Stale joint feedback or simulation reset")
     return dict(zip(state.name, state.position, strict=True))
 
 
