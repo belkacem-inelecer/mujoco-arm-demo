@@ -32,10 +32,14 @@ WORKDIR /opt/mrp/workspaces/moveit
 COPY workspaces/moveit/pixi.toml workspaces/moveit/pixi.lock ./
 RUN pixi install --locked && rm -rf /root/.cache/rattler
 COPY workspaces/moveit/CMakeLists.txt workspaces/moveit/check_planner.cpp ./
+COPY workspaces/moveit/src/planner.cpp src/planner.cpp
 RUN pixi run --locked build
 USER ubuntu
 COPY workspaces/moveit/preview.py /opt/mrp/preview.py
-CMD ["pixi", "run", "--locked", "./build/check_planner"]
+COPY workspaces/moveit/config/ config/
+COPY workspaces/moveit/launch/preview_plan.py launch/preview_plan.py
+COPY workspaces/moveit/plan.sh ./
+CMD ["bash", "plan.sh"]
 
 FROM common AS mathematical
 COPY workspaces/mathematical/ /opt/mrp/workspaces/mathematical/

@@ -39,7 +39,7 @@ Both services use the same [mathematical image](docs/DOCKER_MATHEMATICAL.md). Th
 
 ### Check MoveIt
 
-Use `docker compose up --build moveit-headless` to load the OMPL planner once or `docker compose up --build moveit` to also open the stationary scene preview. See [all four services and persistent logs](docs/COMPOSE.md).
+Use `docker compose up --build moveit-headless` to plan from home to inspection or `docker compose up --build moveit` to replay the planned path in RViz2. See [all four services and persistent logs](docs/COMPOSE.md).
 
 ## Native Python
 

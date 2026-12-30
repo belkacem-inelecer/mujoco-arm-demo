@@ -23,7 +23,7 @@ fi
 for target in "$@"; do
     case "$target" in
         mathematical) check mathematical-headless '8/8 marks PASS' ;;
-        moveit) check moveit-headless 'PASS loaded ompl_interface/OMPLPlanner' ;;
+        moveit) check moveit-headless 'PASS panda_arm home -> inspection' ;;
         *) echo "Unknown target $target" >&2; exit 2 ;;
     esac
 done

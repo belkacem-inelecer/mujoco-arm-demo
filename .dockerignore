@@ -22,3 +22,7 @@
 !workspaces/moveit/check_planner.cpp
 !workspaces/moveit/preview.py
 !shared/models/panda.yaml
+!workspaces/moveit/src/planner.cpp
+!workspaces/moveit/config/**
+!workspaces/moveit/launch/preview_plan.py
+!workspaces/moveit/plan.sh

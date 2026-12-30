@@ -1,0 +1,131 @@
+// Plan in process. No controller or execution interface is created.
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <stdexcept>
+
+#include <moveit/kinematic_constraints/utils.hpp>
+#include <moveit/planning_interface/planning_interface.hpp>
+#include <moveit/planning_scene/planning_scene.hpp>
+#include <moveit/robot_state/conversions.hpp>
+#include <moveit/robot_model_loader/robot_model_loader.hpp>
+#include <pluginlib/class_loader.hpp>
+#include <rclcpp/rclcpp.hpp>
+
+std::string read_file(const std::string& path)
+{
+  std::ifstream input(path);
+  if (!input)
+    throw std::runtime_error("Cannot read " + path);
+  return {std::istreambuf_iterator<char>(input), {}};
+}
+
+void plan(const std::string& dir, const std::string& start, const std::string& goal)
+{
+  auto node = std::make_shared<rclcpp::Node>(
+      "mrp_planner", rclcpp::NodeOptions().automatically_declare_parameters_from_overrides(true));
+  robot_model_loader::RobotModelLoader::Options options(read_file(dir + "/panda.urdf"),
+                                                       read_file(dir + "/panda.srdf"));
+  options.load_kinematics_solvers = false;
+  robot_model_loader::RobotModelLoader loader(node, options);
+  auto model = loader.getModel();
+  if (!model || model->getModelFrame() != "link0")
+    throw std::runtime_error("Expected Panda model rooted at link0");
+  const auto* arm = model->getJointModelGroup("panda_arm");
+  if (!arm || !arm->isChain() || arm->getVariableCount() != 7 ||
+      !arm->hasLinkModel("hand"))
+    throw std::runtime_error("Expected seven-axis panda_arm ending at hand");
+  for (const auto& name : arm->getVariableNames())
+  {
+    const auto& bounds = model->getVariableBounds(name);
+    if (!bounds.position_bounded_ || !bounds.velocity_bounded_ || bounds.max_velocity_ <= 0)
+      throw std::runtime_error("Missing limits for " + name);
+  }
+  auto scene = std::make_shared<planning_scene::PlanningScene>(model);
+  auto& initial = scene->getCurrentStateNonConst();
+  initial.setVariablePosition("finger_joint1", 0.04);
+  initial.setVariablePosition("finger_joint2", 0.04);
+  auto set_pose = [&](moveit::core::RobotState& state, const std::string& pose) {
+    if (!state.setToDefaultValues(arm, pose) || !state.satisfiesBounds(arm))
+      throw std::runtime_error("Invalid Panda pose " + pose);
+    state.update();
+  };
+  set_pose(initial, start);
+  auto target = initial;
+  set_pose(target, goal);
+
+  pluginlib::ClassLoader<planning_interface::PlannerManager> plugins(
+      "moveit_core", "planning_interface::PlannerManager");
+  auto manager = plugins.createSharedInstance("ompl_interface/OMPLPlanner");
+  if (!manager->initialize(model, node, "ompl"))
+    throw std::runtime_error("OMPL initialization failed");
+  planning_interface::MotionPlanRequest request;
+  moveit::core::robotStateToRobotStateMsg(initial, request.start_state);
+  request.workspace_parameters.header.frame_id = model->getModelFrame();
+  auto& low = request.workspace_parameters.min_corner;
+  auto& high = request.workspace_parameters.max_corner;
+  low.x = low.y = low.z = -2.0;
+  high.x = high.y = high.z = 2.0;
+  request.group_name = arm->getName();
+  request.planner_id = "RRTConnect";
+  request.allowed_planning_time = 5.0;
+  request.num_planning_attempts = 1;
+  request.goal_constraints.push_back(
+      kinematic_constraints::constructGoalConstraints(target, arm, 1e-5));
+  planning_interface::MotionPlanResponse result;
+  auto context = manager->getPlanningContext(scene, request, result.error_code);
+  if (context)
+    context->solve(result);
+  if (!result || !result.trajectory || result.trajectory->empty())
+    throw std::runtime_error("OMPL planning failed, code " + std::to_string(result.error_code.val));
+
+  const auto& path = *result.trajectory;
+  if (initial.distance(path.getFirstWayPoint(), arm) > .001 ||
+      target.distance(path.getLastWayPoint(), arm) > .001)
+    throw std::runtime_error("Path endpoints differ from requested states");
+  std::ofstream out;
+  out.exceptions(std::ios::failbit | std::ios::badbit);
+  out.open(dir + "/path.txt");
+  for (const auto& name : arm->getVariableNames())
+    out << name << ' ';
+  out << '\n' << std::setprecision(17);
+  auto write_point = [&](const moveit::core::RobotState& state) {
+    if (!state.satisfiesBounds(arm))
+      throw std::runtime_error("Path violates joint limits");
+    for (const auto& name : arm->getVariableNames())
+      out << state.getVariablePosition(name) << ' ';
+    out << '\n';
+  };
+  // Keep every corner and densify short paths for four seconds of 30 Hz playback.
+  write_point(path.getFirstWayPoint());
+  auto sample = initial;
+  for (size_t i = 1; i < path.getWayPointCount(); ++i)
+  {
+    const size_t steps = 1 + 119 / (path.getWayPointCount() - 1);
+    for (size_t step = 1; step <= steps; ++step)
+    {
+      path.getWayPoint(i - 1).interpolate(path.getWayPoint(i), double(step) / steps, sample, arm);
+      write_point(sample);
+    }
+  }
+  out.close();
+  std::cout << "PASS panda_arm " << start << " -> " << goal << std::endl;
+}
+
+int main(int argc, char** argv)
+{
+  rclcpp::init(argc, argv);
+  try
+  {
+    if (argc < 4)
+      throw std::runtime_error("Expected directory, start and goal");
+    plan(argv[1], argv[2], argv[3]);
+  }
+  catch (const std::exception& error)
+  {
+    std::cerr << "Planning failed: " << error.what() << std::endl;
+    rclcpp::shutdown();
+    return 1;
+  }
+  rclcpp::shutdown();
+}

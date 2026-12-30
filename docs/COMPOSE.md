@@ -6,10 +6,10 @@ Run from the repository root with Docker Compose v2, Linux x86-64 containers and
 | --- | --- |
 | `docker compose up --build mathematical` | MuJoCo viewer with a repeating preset inspection |
 | `docker compose up --build mathematical-headless` | One CPU snapshot and a verdict, then exit |
-| `docker compose up --build moveit` | OMPL plugin check followed by a stationary MuJoCo scene preview |
-| `docker compose up --build moveit-headless` | OMPL plugin check and exit |
+| `docker compose up --build moveit` | Plan home to inspection and replay the path in RViz2 |
+| `docker compose up --build moveit-headless` | Plan home to inspection, check endpoints and limits, then exit |
 
-The MoveIt preview shows the Panda at home. It does not execute a planned trajectory or run RViz. T20–T22 cover planning and execution. See [MoveIt details](../workspaces/moveit/README.md) and [mathematical image details](DOCKER_MATHEMATICAL.md).
+The MoveIt viewer repeats the geometric path. No motion commands go to MuJoCo. See [MoveIt details](../workspaces/moveit/README.md) and [mathematical image details](DOCKER_MATHEMATICAL.md).
 
 ## Display and processing
 
@@ -19,7 +19,7 @@ Software rendering is the default. Headless snapshots use OSMesa. GPU accelerati
 
 ## Isolation and logs
 
-All services run with networking disabled. MATH_ROS_DOMAIN_ID defaults to 30 and MOVEIT_ROS_DOMAIN_ID defaults to 31. Override them in your shell before launching. For example, `MOVEIT_ROS_DOMAIN_ID=32 docker compose up moveit-headless` sets the container's ROS_DOMAIN_ID. The plugin check alone does not start a ROS graph.
+All services run with networking disabled. MATH_ROS_DOMAIN_ID defaults to 30 and MOVEIT_ROS_DOMAIN_ID defaults to 31. Override them in your shell before launching. For example, `MOVEIT_ROS_DOMAIN_ID=32 docker compose up moveit-headless` sets the container's ROS_DOMAIN_ID. Keep the preview domain separate from running simulations.
 
 Close a viewer or use `docker compose stop moveit` to stop only that service. Use `docker compose down` to remove the project's containers. Each service appends its output to a separate named volume. Use `docker compose logs moveit` while its container exists. After removal, read the retained log with
 
@@ -52,7 +52,7 @@ bash docker/ci.sh moveit
 Both jobs build their image, check the headless verdict and its persisted copy,
 and run the ROS 2 exchange offline. The mathematical job also runs unittest
 discovery with the gripper fixtures mounted read-only. MoveIt checks plugin
-loading. Add future suites to the target matrix and dispatch them in
+loading, both named planning directions and rejection of unknown poses. Add future suites to the target matrix and dispatch them in
 `docker/ci.sh` when they need separate jobs.
 
 Download `logs-mathematical` or `logs-moveit` from the Actions run for 14 days.

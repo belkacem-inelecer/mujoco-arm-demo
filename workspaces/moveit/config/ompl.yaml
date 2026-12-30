@@ -1,0 +1,10 @@
+mrp_planner:
+  ros__parameters:
+    ompl:
+      planner_configs:
+        RRTConnect:
+          type: geometric::RRTConnect
+          range: 0.0
+      panda_arm:
+        default_planner_config: RRTConnect
+        planner_configs: [RRTConnect]
