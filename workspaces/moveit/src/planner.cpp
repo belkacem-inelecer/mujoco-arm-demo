@@ -1,4 +1,5 @@
 // Plan in process. No controller or execution interface is created.
+#include "planning_scene.hpp"
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -42,6 +43,7 @@ void plan(const std::string& dir, const std::string& start, const std::string& g
       throw std::runtime_error("Missing limits for " + name);
   }
   auto scene = std::make_shared<planning_scene::PlanningScene>(model);
+  mrp::load_cell(*scene, dir + "/cell.json");
   auto& initial = scene->getCurrentStateNonConst();
   initial.setVariablePosition("finger_joint1", 0.04);
   initial.setVariablePosition("finger_joint2", 0.04);
@@ -49,6 +51,8 @@ void plan(const std::string& dir, const std::string& start, const std::string& g
     if (!state.setToDefaultValues(arm, pose) || !state.satisfiesBounds(arm))
       throw std::runtime_error("Invalid Panda pose " + pose);
     state.update();
+    if (scene->isStateColliding(state, arm->getName()))
+      throw std::runtime_error("Collision at " + pose);
   };
   set_pose(initial, start);
   auto target = initial;
@@ -92,6 +96,8 @@ void plan(const std::string& dir, const std::string& start, const std::string& g
   auto write_point = [&](const moveit::core::RobotState& state) {
     if (!state.satisfiesBounds(arm))
       throw std::runtime_error("Path violates joint limits");
+    if (scene->isStateColliding(state, arm->getName()))
+      throw std::runtime_error("Collision along planned path");
     for (const auto& name : arm->getVariableNames())
       out << state.getVariablePosition(name) << ' ';
     out << '\n';
