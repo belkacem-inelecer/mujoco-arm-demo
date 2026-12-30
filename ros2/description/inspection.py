@@ -94,8 +94,13 @@ class Inspection(Node):
             time.sleep(.02)
 
     def initialized(self) -> bool:
+        return self.valid_feedback(self.sample, self.clock)
+
+    def valid_feedback(
+        self, sample: tuple[float, JointState] | None, clock: tuple[float, float] | None
+    ) -> bool:
+        """Validate the exact feedback snapshot subsequently used for holding."""
         now = time.monotonic()
-        sample, clock = self.sample, self.clock
         if not sample or not clock or now - sample[0] >= 1 or now - clock[0] >= 1:
             return False
         msg = sample[1]
@@ -153,8 +158,8 @@ class Inspection(Node):
                 return False
         since = None
         while time.monotonic() < deadline:
-            if self.initialized():
-                sample = self.sample
+            sample, clock = self.sample, self.clock
+            if self.valid_feedback(sample, clock):
                 assert sample is not None
                 stamp = sample[1].header.stamp
                 current = stamp.sec + stamp.nanosec * 1e-9

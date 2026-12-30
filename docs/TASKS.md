@@ -93,6 +93,12 @@ file before submitting goals.
 ## Cancellation and ownership
 
 Cancel the inspection goal through a ROS action client using its goal handle.
+Since the server permits only one owner, the CLI can request cancellation
+of the active inspection goal with
+
+```bash
+ros2 service call /mrp/inspect/_action/cancel_goal action_msgs/srv/CancelGoal '{}'
+```
 The server terminates the active planner process, requests cancellation on
 the trajectory action, checks the cancellation response and waits for each
 affected goal to reach a terminal status. It then verifies valid, fresh
