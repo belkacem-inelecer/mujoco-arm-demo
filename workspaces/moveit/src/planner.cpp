@@ -96,15 +96,18 @@ void plan(const std::string& dir, const std::string& start, const std::string& g
       out << state.getVariablePosition(name) << ' ';
     out << '\n';
   };
-  // Keep every corner and densify short paths for four seconds of 30 Hz playback.
+  // Preserve corners and limit joint group distance between exported samples.
+  constexpr double resolution = 0.005;
   write_point(path.getFirstWayPoint());
   auto sample = initial;
   for (size_t i = 1; i < path.getWayPointCount(); ++i)
   {
-    const size_t steps = 1 + 119 / (path.getWayPointCount() - 1);
+    const auto& from = path.getWayPoint(i - 1);
+    const auto& to = path.getWayPoint(i);
+    const size_t steps = 1 + static_cast<size_t>(from.distance(to, arm) / resolution);
     for (size_t step = 1; step <= steps; ++step)
     {
-      path.getWayPoint(i - 1).interpolate(path.getWayPoint(i), double(step) / steps, sample, arm);
+      from.interpolate(to, static_cast<double>(step) / steps, sample, arm);
       write_point(sample);
     }
   }

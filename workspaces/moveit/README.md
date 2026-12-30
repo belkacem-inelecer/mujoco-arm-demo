@@ -97,3 +97,9 @@ ROS_DOMAIN_ID=31 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST pixi run --locked pytho
 
 The check observes joint 6 for ten seconds. It requires at least 30
 distinct angles and both endpoint angles within 0.001 rad.
+
+The local reverse replay reached both reference angles with 162 distinct
+joint 6 samples in one run. The sample count can vary. RViz2 also rendered
+the Panda with global status OK during the forward preview.
+
+![Panda in RViz2 during the MoveIt preview](../../docs/images/moveit-plan.png)

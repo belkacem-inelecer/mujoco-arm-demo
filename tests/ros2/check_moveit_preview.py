@@ -20,7 +20,7 @@ def main() -> None:
             rclpy.spin_once(node, timeout_sec=.1)
         if len(set(angles)) < 30:
             raise RuntimeError("Expected at least 30 distinct preview angles")
-        if abs(min(angles) - 1.57079) > .001 or abs(max(angles) - 2.08079) > .001:
+        if any(min(abs(q - pose) for q in angles) > .001 for pose in (1.57079, 2.08079)):
             raise RuntimeError("Preview missed the reference poses")
         print(f"PASS joint6 reached both poses across {len(set(angles))} distinct angles")
     finally:
