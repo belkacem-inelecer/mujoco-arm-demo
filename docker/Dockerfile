@@ -40,7 +40,7 @@ RUN pixi run --locked build
 USER ubuntu
 COPY workspaces/moveit/preview.py /opt/mrp/preview.py
 COPY workspaces/moveit/config/ config/
-COPY workspaces/moveit/launch/preview_plan.py launch/preview_plan.py
+COPY workspaces/moveit/launch/*.py launch/
 COPY workspaces/moveit/plan.sh ./
 CMD ["bash", "plan.sh"]
 

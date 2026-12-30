@@ -380,6 +380,10 @@ within five seconds the cancellation is rejected. Wait for the terminal action
 result before submitting another goal. The integration test exercises malformed
 goals, reversed joint order, mid-motion cancellation and reuse.
 
+## Execute MoveIt goals
+
+Use the [MoveIt execution guide](../workspaces/moveit/README.md#execute-in-mujoco) to run approach and retreat with the same trajectory action and feedback as mathematical mode.
+
 ## Execute mathematical goals
 
 Start at the repository root in each terminal. In terminal 1, launch the

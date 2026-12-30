@@ -256,3 +256,69 @@ class ControlTest(unittest.TestCase):
             self.assertGreater(np.ptp(path[:, 5]), .45)
             for q in path:
                 np.testing.assert_allclose(orientation(q), reference, atol=.05)
+
+    @unittest.skipUnless((ROOT / "workspaces/moveit/plan.sh").exists(), "MoveIt image only")
+    def test_moveit_execution(self) -> None:
+        """Exercise the real planner and shared action with the live simulated arm."""
+        from unittest.mock import patch
+
+        from control_msgs.action._follow_joint_trajectory import FollowJointTrajectory_FeedbackMessage
+        from description.trajectory import limits
+
+        with patch.object(sys, "path", [str(ROOT), *sys.path]):
+            from shared.scenes.cell import build
+
+        node, samples, wait = self.start("trajectory")
+        feedback: list[FollowJointTrajectory_FeedbackMessage] = []
+        node.create_subscription(
+            FollowJointTrajectory_FeedbackMessage,
+            "/trajectory/follow_joint_trajectory/_action/feedback", feedback.append, 10,
+        )
+        measured: list[JointState] = []
+        node.create_subscription(JointState, "/joint_states", measured.append, 100)
+        workspace = ROOT / "workspaces/moveit"
+
+        def run(*args):
+            process = subprocess.Popen(
+                ["bash", "plan.sh", "--execute", *args], cwd=workspace, start_new_session=True)
+            self.addCleanup(self.stop, process)
+            wait(lambda: process.poll() is not None)
+            return process.returncode
+
+        def angles(state):
+            return np.array([state.position[state.name.index(f"joint{i}")] for i in range(1, 8)])
+
+        # Let the initially unloaded arm settle under gravity before measuring drift.
+        wait(lambda: samples[-1].header.stamp.sec >= 3)
+        wait(lambda: max(map(abs, samples[-1].velocity)) < .01)
+        before = angles(samples[-1])
+        first = len(samples)
+        blocked = ["0", ".3", "0", "-2.29079", "0", "2.59079", "-.7853"]
+        self.assertNotEqual(run("--joints", *blocked), 0)
+        self.assertFalse(feedback)
+        for state in samples[first:]:
+            np.testing.assert_allclose(angles(state), before, atol=.005)
+        for pose in ("inspection", "home"):
+            start = angles(samples[-1])
+            feedback.clear()
+            self.assertEqual(run(pose), 0)
+            self.assertTrue(feedback)
+            np.testing.assert_allclose(feedback[0].feedback.desired.positions, start, atol=.01)
+            np.testing.assert_allclose(angles(samples[-1]), list(description(pose).positions.values()),
+                                       atol=.03)
+
+
+        # Reconstruct the complete measured Panda pose, including both fingers.
+        model = build()
+        data = mujoco.MjData(model)
+        bounds = limits()
+        self.assertTrue(measured)
+        for msg in measured:
+            for name, q, v in zip(msg.name, msg.position, msg.velocity, strict=True):
+                data.joint(name).qpos[0] = q
+                if name in bounds:
+                    low, high, speed = bounds[name]
+                    self.assertTrue(low <= q <= high and abs(v) <= speed, (name, q, v))
+            mujoco.mj_forward(model, data)
+            self.assertEqual(data.ncon, 0, msg.header.stamp)
+        print(f"PASS {len(measured)} measured states without contact or arm limit violations")

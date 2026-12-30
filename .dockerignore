@@ -25,5 +25,5 @@
 !workspaces/moveit/src/*.cpp
 !workspaces/moveit/src/*.hpp
 !workspaces/moveit/config/**
-!workspaces/moveit/launch/preview_plan.py
+!workspaces/moveit/launch/*.py
 !workspaces/moveit/plan.sh

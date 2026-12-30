@@ -74,7 +74,7 @@ The current inspection uses a [preset joint trajectory](workspaces/mathematical/
 
 Launch the [ROS 2 MuJoCo cell](docs/ROS2_JAZZY.md#launch-the-mujoco-cell) for headless or graphical physics with `/clock` and reset support. Use the [mathematical planner](docs/ROS2_JAZZY.md#execute-mathematical-goals) to move between home and inspection or send seven joint angles.
 
-The [ROS 2 Jazzy check](docs/ROS2_JAZZY.md) verifies Python and C++ communication separately. The [MoveIt workspace](workspaces/moveit/README.md) tracks planner integration. MoveIt does not yet drive this inspection.
+The [ROS 2 Jazzy check](docs/ROS2_JAZZY.md) verifies Python and C++ communication separately. The [MoveIt workspace](workspaces/moveit/README.md) tracks planner integration. Use [MoveIt execution](workspaces/moveit/README.md#execute-in-mujoco) to drive the simulated arm to inspection and home.
 
 | Guide | What it covers |
 | --- | --- |

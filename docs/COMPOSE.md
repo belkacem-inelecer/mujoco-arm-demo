@@ -9,7 +9,7 @@ Run from the repository root with Docker Compose v2, Linux x86-64 containers and
 | `docker compose up --build moveit` | Plan home to inspection and replay the path with static obstacles in RViz2 |
 | `docker compose up --build moveit-headless` | Plan home to inspection, check collisions, endpoints and limits, then exit |
 
-The MoveIt viewer repeats the geometric path. No motion commands go to MuJoCo. See [MoveIt details](../workspaces/moveit/README.md) and [mathematical image details](DOCKER_MATHEMATICAL.md).
+The MoveIt viewer repeats the geometric path. For physical simulation use the [two-terminal execution instructions](../workspaces/moveit/README.md#docker-execution). See [MoveIt details](../workspaces/moveit/README.md) and [mathematical image details](DOCKER_MATHEMATICAL.md).
 
 ## Display and processing
 
