@@ -4,6 +4,12 @@ find_package(ament_cmake REQUIRED)
 find_package(moveit_core REQUIRED)
 find_package(pluginlib REQUIRED)
 
-add_executable(check_planner check_planner.cpp)
+add_executable(check_planner ../../tests/ros2/check_planner.cpp)
 set_target_properties(check_planner PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS NO)
 ament_target_dependencies(check_planner moveit_core pluginlib)
+
+find_package(moveit_ros_planning REQUIRED)
+find_package(rclcpp REQUIRED)
+add_executable(planner src/planner.cpp)
+target_compile_features(planner PRIVATE cxx_std_17)
+ament_target_dependencies(planner moveit_ros_planning moveit_core pluginlib rclcpp)

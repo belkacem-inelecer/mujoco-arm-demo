@@ -39,7 +39,7 @@ Both services use the same [mathematical image](docs/DOCKER_MATHEMATICAL.md). Th
 
 ### Check MoveIt
 
-Use `docker compose up --build moveit-headless` to load the OMPL planner once or `docker compose up --build moveit` to also open the stationary scene preview. See [all four services and persistent logs](docs/COMPOSE.md).
+Use `docker compose up --build moveit-headless` to plan from home to inspection or `docker compose up --build moveit` to replay the planned path in RViz2. See [all four services and persistent logs](docs/COMPOSE.md).
 
 ## Native Python
 
@@ -83,6 +83,8 @@ The [ROS 2 Jazzy check](docs/ROS2_JAZZY.md) verifies Python and C++ communicatio
 | [Examples](docs/EXAMPLES.md) | Three-joint arm, Robotiq gripper bench and video recording |
 | [Regression baseline](docs/REGRESSION_BASELINE.md) | Reference results and rendering requirements |
 | [API documentation](docs/DOXYGEN.md) | Generate and browse Doxygen locally |
+| [Coding standards](docs/CODING_STANDARDS.md) | Project conventions and selected tools |
+| [Architecture backlog](docs/MODULAR_ARCHITECTURE.md#deferred-architecture-review) | Four proposals for review after the v1.0.0 roadmap |
 | [Feature workflow](docs/FEATURE_WORKFLOW.md) | Issues, branches, review and merging |
 
 ## Download only the two robot models

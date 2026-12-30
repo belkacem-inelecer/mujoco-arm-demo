@@ -35,8 +35,8 @@ ros-jazzy-joint-trajectory-controller = ">=4.43.0,<5"
 ros-jazzy-ros2action = ">=0.32.13,<0.33"
 
 [tasks]
-build = "colcon build --base-paths src --packages-select mrp_smoke mrp_control"
-smoke = { cmd = "bash run-smoke.sh", depends-on = ["build"] }
+build = "colcon build --base-paths src ../tests/ros2/mrp_smoke --packages-select mrp_smoke mrp_control"
+smoke = { cmd = "bash ../tests/ros2/run-smoke.sh", depends-on = ["build"] }
 test-description = { cmd = "python -m unittest discover -s ../tests/ros2", env = { ROS_AUTOMATIC_DISCOVERY_RANGE = "LOCALHOST", ROS_DOMAIN_ID = "69" } }
 display = { cmd = "python description/display.py", env = { ROS_AUTOMATIC_DISCOVERY_RANGE = "LOCALHOST", ROS_DOMAIN_ID = "68" } }
 

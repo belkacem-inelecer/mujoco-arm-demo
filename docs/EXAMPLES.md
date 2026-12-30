@@ -11,9 +11,9 @@ Run `python examples/basic/demo.py` to see the original three-joint model. Run i
 This independent exercise uses the Menagerie gripper without the Panda. For a sparse checkout, run `git -C external/mujoco_menagerie sparse-checkout add robotiq_2f85` once. Full checkouts already have the model.
 
 ```bash
-python bench.py --view       # watch a 40 mm reference test
-python bench.py --repeat 5   # run 20 headless cycles
-python bench.py --missing    # intentionally fail the 40 mm test
+python tests/bench.py --view       # watch a 40 mm reference test
+python tests/bench.py --repeat 5   # run 20 headless cycles
+python tests/bench.py --missing    # intentionally fail the 40 mm test
 python -m unittest tests.test_bench
 ```
 

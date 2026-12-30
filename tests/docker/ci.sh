@@ -12,10 +12,10 @@ if [[ $target == mathematical ]]; then
         -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e MRP_SIM_PYTHON=/opt/simulation/bin/python -w /opt/mrp/ros2 "$image" \
         pixi run --locked python -m unittest discover -s ../tests/ros2
     mounts=()
-    for file in bench.py external/mujoco_menagerie/robotiq_2f85 tests; do
+    for file in external/mujoco_menagerie/robotiq_2f85 tests; do
         mounts+=(-v "$PWD/$file:/opt/mrp/$file:ro")
     done
     docker run --rm --network none "${mounts[@]}" -w /opt/mrp "$image" python -m unittest discover -v
 else
-    docker run --rm --network none -w /opt/mrp/ros2 "$image" pixi run --locked bash run-smoke.sh
+    docker run --rm --network none -w /opt/mrp/ros2 "$image" pixi run --locked bash ../tests/ros2/run-smoke.sh
 fi

@@ -7,7 +7,7 @@ import time
 import mujoco as mj
 import numpy as np
 
-MODEL = Path(__file__).parent / "external/mujoco_menagerie/robotiq_2f85/2f85.xml"
+MODEL = Path(__file__).resolve().parents[1] / "external/mujoco_menagerie/robotiq_2f85/2f85.xml"
 
 
 def build(width):

@@ -5,3 +5,5 @@ Assign every issue you create in this repository to `belkacem-inelecer`. Include
 ## Test organization
 
 Keep test files under `tests/`. Put ROS-specific tests in `tests/ros2/` and Docker verification scripts in `tests/docker/`.
+
+This includes standalone verification tools, smoke-test packages, test fixtures, test benches and CI check scripts. Keep runtime validation with its application. Update build references, Docker paths and documentation whenever a check moves.

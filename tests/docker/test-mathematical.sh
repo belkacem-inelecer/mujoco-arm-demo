@@ -24,6 +24,6 @@ run pixi run --manifest-path /opt/mrp/ros2/pixi.toml --locked bash -ec '
     packages=$(ros2 pkg list)
     if grep -i moveit <<< "$packages"; then exit 1; fi
     cd /opt/mrp/ros2
-    bash run-smoke.sh
+    bash ../tests/ros2/run-smoke.sh
 '
 echo "PASS mathematical image"

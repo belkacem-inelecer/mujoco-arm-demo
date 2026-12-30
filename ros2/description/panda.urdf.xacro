@@ -5,6 +5,9 @@
       <geometry><mesh filename="$(arg assets)/${file}"/></geometry>
       <material name="ivory"/>
     </visual>
+    <collision>
+      <geometry><mesh filename="$(arg assets)/${file.replace('link5_', 'link5_collision_')}"/></geometry>
+    </collision>
   </xacro:macro>
   <material name="ivory"><color rgba="0.88 0.90 0.94 1"/></material>
   <link name="link0"><xacro:mesh file="link0.stl"/></link>

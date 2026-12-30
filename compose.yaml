@@ -21,7 +21,7 @@ x-moveit: &moveit
     context: .
     dockerfile: docker/Dockerfile
     target: moveit
-  command: ["pixi", "run", "--locked", "./build/check_planner"]
+  command: ["bash", "plan.sh"]
 
 x-display: &display
   DISPLAY: ${DISPLAY:-:0}
@@ -58,7 +58,7 @@ services:
   moveit:
     <<: *moveit
     entrypoint: ["bash", "/log-run.sh", "moveit"]
-    command: ["bash", "-ec", "pixi run --locked ./build/check_planner && exec /opt/simulation/bin/python /opt/mrp/preview.py"]
+    command: ["bash", "plan.sh", "--rviz"]
     environment:
       <<: *display
       ROS_DOMAIN_ID: ${MOVEIT_ROS_DOMAIN_ID:-31}
