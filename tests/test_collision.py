@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 
 from shared.scenes.cell import build
-from shared.scenes.collision import obstacles
+from shared.scenes.collision import Primitive, obstacles
 
 
 class CollisionTest(unittest.TestCase):
@@ -12,7 +12,7 @@ class CollisionTest(unittest.TestCase):
         shapes = obstacles(build())
         self.assertEqual(len(shapes), 71)
 
-        def at(x: float, y: float, z: float) -> dict:
+        def at(x: float, y: float, z: float) -> Primitive:
             return next(s for s in shapes if np.allclose(s["position"], [x, y, z]))
 
         np.testing.assert_allclose(at(.25, 0, -.008)["scale"], [1.36, 1.24, .016])

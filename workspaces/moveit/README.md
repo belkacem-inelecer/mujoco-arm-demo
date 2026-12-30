@@ -109,7 +109,11 @@ tabletop, nest, flange and all roller orientations. From `workspaces/moveit`,
 run `bash ../../tests/ros2/check-moveit.sh`. The test changes only a
 temporary scene. Both clear paths passed locally. A box around the target
 caused rejection. A 2 cm cube at (0.675, 0, 0.5) m blocked the joint-space
-midpoint. RRTConnect found an alternative in the local run. A planning
+midpoint. RRTConnect found an alternative in the Docker check.
+[Independent verification](../../tests/ros2/check_detour.py) loaded the
+Panda in MuJoCo with the test cube, confirmed contact at the direct
+midpoint and found no contact at any of the 1,025 exported samples.
+The number of samples varies with the path. A planning
 failure or explicit collision rejection is also acceptable for that route.
 
 ## Verify issue #21

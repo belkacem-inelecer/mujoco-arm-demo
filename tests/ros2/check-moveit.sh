@@ -17,3 +17,6 @@ trap 'rm -rf "$tmp"' EXIT
 workspace=$PWD
 (cd ../../ros2 && pixi run --locked python "$workspace/launch/preview_plan.py" "$tmp" prepare home inspection)
 pixi run --locked python ../../tests/ros2/check_blocked.py "$tmp"
+if [[ -f "$tmp/detour.txt" ]]; then
+    (cd ../../ros2 && pixi run --locked python ../tests/ros2/check_detour.py "$tmp/detour.txt")
+fi

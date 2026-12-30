@@ -50,6 +50,7 @@ def check(folder: Path) -> None:
     result = plan("inspection")
     if result.returncode == 0:
         assert "PASS panda_arm home -> inspection" in result.stdout
+        (folder / "path.txt").rename(folder / "detour.txt")
         print("PASS planned around blocked midpoint")
     else:
         assert result.returncode == 1 and any(

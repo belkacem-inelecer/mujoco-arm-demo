@@ -1,5 +1,6 @@
 #include "planning_scene.hpp"
 
+#include <array>
 #include <cmath>
 #include <geometric_shapes/shapes.h>
 #include <stdexcept>

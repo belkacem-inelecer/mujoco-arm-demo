@@ -1,20 +1,33 @@
 """Static MuJoCo workcell primitives in Panda base coordinates (metres)."""
+from typing import Literal, TypedDict
+
 import mujoco as mj
 import numpy as np
 
 
-def obstacles(model: mj.MjModel) -> list[dict]:
+class Primitive(TypedDict):
+    """Snapshot fields shared by the collision world and RViz markers."""
+
+    kind: Literal["box", "cylinder"]
+    position: list[float]
+    scale: list[float]
+    xyzw: list[float]
+    rgba: list[float]
+
+
+def obstacles(model: mj.MjModel) -> list[Primitive]:
     """Return full RViz dimensions and xyzw rotations for the world and fixed nest."""
     data = mj.MjData(model)
     mj.mj_forward(model, data)
     base = data.body("link0")
     to_base = base.xmat.reshape(3, 3).T
     fixed = {0, model.body("nest").id}
-    result = []
+    result: list[Primitive] = []
     for i in range(model.ngeom):
         geom = model.geom(i)
         if geom.bodyid[0] not in fixed or geom.type[0] == mj.mjtGeom.mjGEOM_PLANE:
             continue
+        kind: Literal["box", "cylinder"]
         if geom.type[0] == mj.mjtGeom.mjGEOM_BOX:
             kind = "box"
             scale = 2 * geom.size
