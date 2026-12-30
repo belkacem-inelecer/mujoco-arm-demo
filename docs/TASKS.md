@@ -142,7 +142,8 @@ cd ros2
 ROS_DOMAIN_ID=93 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST MUJOCO_GL=egl pixi run --locked bash -c 'source install/setup.bash && python -m unittest discover -s ../tests/ros2 -p test_inspection.py'
 ```
 
-The action test verifies all six feedback states, both available planners,
+The action test verifies all six feedback states, each installed planner,
+rejection of a planner absent from the image,
 return home, observable capture results, rejection of an overlapping owner,
 an invalid mode, cancellation during approach followed by reuse, and an
 approach timeout with confirmed holding. Controlled ROS fixtures also verify

@@ -15,6 +15,9 @@ from sensor_msgs.msg import JointState
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+MODES = [mode for mode in ("mathematical", "moveit")
+         if (ROOT / f"workspaces/{mode}").is_dir()]
+DEFAULT_MODE = MODES[0]
 for path in (ROOT / "ros2/install/mrp_interfaces/lib").glob("python*/site-packages"):
     sys.path.insert(0, str(path))
 from mrp_interfaces.action import Inspect
@@ -73,10 +76,7 @@ class InspectionTests(unittest.TestCase):
 
     def test_both_modes_and_ownership(self):
         client, samples, wait = self.start()
-        modes = ["mathematical"]
-        if (ROOT / "workspaces/moveit/plan.sh").exists():
-            modes.append("moveit")
-        for mode in modes:
+        for mode in MODES:
             with self.subTest(mode=mode):
                 feedback: list[str] = []
                 goal = self.send(client, wait, mode, feedback)
@@ -97,11 +97,13 @@ class InspectionTests(unittest.TestCase):
                                        "joint6": 1.57079}.items():
                     self.assertAlmostEqual(positions[name], expected, delta=.03)
         self.assertFalse(self.send(client, wait, "invalid", []).accepted)
+        for absent in {"mathematical", "moveit"} - set(MODES):
+            self.assertFalse(self.send(client, wait, absent, []).accepted)
 
     def test_cancel_and_reuse(self):
         client, samples, wait = self.start({"settling": {"seconds": 4.}})
         feedback: list[str] = []
-        goal = self.send(client, wait, "mathematical", feedback)
+        goal = self.send(client, wait, DEFAULT_MODE, feedback)
         wait(lambda: "approach" in feedback)
         wait(lambda: dict(zip(samples[-1].name, samples[-1].position))["joint6"] > 1.65)
         cancel = goal.cancel_goal_async()
@@ -114,7 +116,7 @@ class InspectionTests(unittest.TestCase):
         self.assertEqual(outcome.result.outcome, "CANCELLED")
         self.assertIn("hold_confirmed=True", outcome.result.message)
         wait(lambda: all(abs(v) < .04 for v in samples[-1].velocity))
-        goal = self.send(client, wait, "mathematical", [])
+        goal = self.send(client, wait, DEFAULT_MODE, [])
         self.assertTrue(goal.accepted)
         result = goal.get_result_async()
         wait(result.done, timeout=120)
@@ -122,7 +124,7 @@ class InspectionTests(unittest.TestCase):
 
     def test_timeout(self):
         client, _, wait = self.start({"approach": {"timeout": .05}})
-        goal = self.send(client, wait, "mathematical", [])
+        goal = self.send(client, wait, DEFAULT_MODE, [])
         result = goal.get_result_async()
         wait(result.done)
         outcome = result.result()
@@ -190,7 +192,7 @@ class HoldingFailureTests(unittest.TestCase):
         try:
             wait(client.server_is_ready)
             feedback: list[str] = []
-            goal = InspectionTests.send(client, wait, "mathematical", feedback)
+            goal = InspectionTests.send(client, wait, DEFAULT_MODE, feedback)
             self.assertTrue(goal.accepted)
             wait(lambda: "home" in feedback)
             broken = True
@@ -202,7 +204,7 @@ class HoldingFailureTests(unittest.TestCase):
             self.assertEqual(outcome.status, GoalStatus.STATUS_ABORTED, outcome.result.message)
             self.assertIn("hold_confirmed=False", outcome.result.message)
             # A failed stop must retain the fault until an operator restarts the server.
-            self.assertFalse(InspectionTests.send(client, wait, "mathematical", []).accepted)
+            self.assertFalse(InspectionTests.send(client, wait, DEFAULT_MODE, []).accepted)
         finally:
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGINT)
