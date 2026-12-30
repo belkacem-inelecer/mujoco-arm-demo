@@ -177,8 +177,12 @@ pixi run --locked ros2 launch simulation.launch.py rviz:=true
 
 | Image topic | Optical frame | View |
 | --- | --- | --- |
-| `/front/image_raw` | `front_optical` | Fixed external view |
-| `/wrist/image_raw` | `wrist_optical` | Hand-mounted view |
+| `/front/image_raw` | `front_optical` | Fixed external view, 38° vertical field of view |
+| `/wrist/image_raw` | `wrist_optical` | Hand-mounted view, 78° vertical field of view |
+
+Both cameras publish RGB only. MuJoCo's scene state gives an object's
+world height (Z). Neither image provides per-pixel depth along the camera's
+optical axis. A future RGB-D stream could use MuJoCo's depth renderer.
 
 Each subscribed camera publishes `sensor_msgs/msg/Image` at 10 Hz of simulation
 time, using reliable, volatile delivery with a one-frame queue. Images are
@@ -367,3 +371,57 @@ Cancellation asks the driver to hold, then waits for measured speeds below
 within five seconds the cancellation is rejected. Wait for the terminal action
 result before submitting another goal. The integration test exercises malformed
 goals, reversed joint order, mid-motion cancellation and reuse.
+
+## Execute mathematical goals
+
+Start at the repository root in each terminal. In terminal 1, launch the
+trajectory controller and wait for `trajectory_driver` to become active.
+
+```bash
+cd ros2
+export ROS_DOMAIN_ID=74 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+pixi run --locked build
+pixi run --locked ros2 launch simulation.launch.py control:=true controller:=trajectory gui:=true rviz:=true
+```
+
+In terminal 2, enter the Jazzy environment with `cd ros2` and `pixi shell`.
+Then return to the repository root and send one move at a time.
+
+```bash
+cd ..
+export ROS_DOMAIN_ID=74 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+python -m workspaces.mathematical.execute inspection
+python -m workspaces.mathematical.execute home
+```
+
+Each command waits for the shared action result. The arm holds the last
+target between commands. To send the default inspection pose explicitly
+in radians, ordered joint1 through joint7, run
+
+```bash
+python -m workspaces.mathematical.execute --joints 0 0.15 0 -1.93079 0 2.08079 -0.7853
+```
+
+Use the same YAML path for launch `config:=/absolute/path.yaml` and client
+`--config /absolute/path.yaml` when overriding the defaults. The planner
+reads fresh `/joint_states` before every move. Named targets are absolute
+offsets from model home. Both endpoints carry zero velocity and acceleration,
+so the shared spline controller reconstructs the [quintic](QUINTIC.ipynb).
+The planner checks the configured inspection hand rotation against model home
+and rejects offsets that tilt the wrist. Arbitrary joint goals can
+rotate the wrist. Cartesian targets and collision planning are unsupported.
+An invalid target, rejection or execution failure returns a nonzero exit
+code. Closing the client does not guarantee cancellation.
+
+### Reproduce the mathematical motion test
+
+From `ros2/`, use an isolated domain with the plugin built.
+
+```bash
+ROS_DOMAIN_ID=82 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST MUJOCO_GL=egl pixi run --locked python -m unittest discover -s ../tests/ros2 -p test_control.py -k mathematical
+```
+
+The headless test passed for a named approach and explicit joint retreat.
+Both measured endpoints matched the SRDF poses within 0.03 rad per joint.
+Joint 6 moved over 0.45 rad each way. Every sampled hand rotation matrix
+entry stayed within 0.05 of its home value. The wrist is fixed to the hand.
