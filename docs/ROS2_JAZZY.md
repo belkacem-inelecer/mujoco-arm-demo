@@ -177,8 +177,12 @@ pixi run --locked ros2 launch simulation.launch.py rviz:=true
 
 | Image topic | Optical frame | View |
 | --- | --- | --- |
-| `/front/image_raw` | `front_optical` | Fixed external view |
-| `/wrist/image_raw` | `wrist_optical` | Hand-mounted view |
+| `/front/image_raw` | `front_optical` | Fixed external view, 38° vertical field of view |
+| `/wrist/image_raw` | `wrist_optical` | Hand-mounted view, 78° vertical field of view |
+
+Both cameras publish RGB only. MuJoCo's scene state gives an object's
+world height (Z). Neither image provides per-pixel depth along the camera's
+optical axis. A future RGB-D stream could use MuJoCo's depth renderer.
 
 Each subscribed camera publishes `sensor_msgs/msg/Image` at 10 Hz of simulation
 time, using reliable, volatile delivery with a one-frame queue. Images are
