@@ -57,16 +57,64 @@ bash plan.sh --rviz inspection home
    kinematics solver. The planner runs in process without a move_group server.
 3. [ompl.yaml](config/ompl.yaml) selects RRTConnect. It grows trees from
    the start and goal to find a connecting path. MoveIt checks robot
-   self-collision with the supplied meshes. The external workcell obstacles
-   belong to issue #22. A successful plan here cannot establish clearance
-   from the table or fixtures.
-4. The planner checks the endpoints and position limits before writing
+   self-collision and the [static workcell](#static-workcell).
+4. The planner checks both endpoints and rejects exported samples that
+   collide or violate joint limits before writing
    joint names and waypoint angles in radians. MoveIt interpolates between waypoints for
    smoother playback. The viewer reads those
    samples and publishes `/joint_states`. The state publisher computes TF
    for the [RViz view](config/plan.rviz). The four-second playback is a
    visualization speed. The path has no execution timing or velocity
    guarantees. Issue #23 covers execution.
+
+## Static workcell
+
+![RViz showing the Panda, fixture, flange, table and roller lane](../../docs/images/moveit-workcell.png)
+
+Each planning run compiles the default MuJoCo scene and takes one snapshot.
+[Extraction](../../shared/scenes/collision.py) reads the world and fixed nest
+geometries. The default snapshot contains 71 primitives, including the table,
+fixture, flange, guards and 20 rollers. It excludes the floor plane and
+robot-mounted geometry. Robot collision checking uses the URDF meshes.
+The camera housing is outside those meshes. Dynamic obstacles and live
+simulation updates are outside this static planning step.
+
+[Scene loading](src/planning_scene.cpp) places the primitives in the
+MoveIt collision world before RRTConnect runs. RViz uses the same temporary
+`cell.json` through the transient-local `/mrp/workcell` MarkerArray.
+The planner checks the moving arm group at the endpoints and at each
+exported sample. Discrete checks cannot guarantee continuous clearance
+between samples.
+
+### Geometry conventions
+
+MuJoCo supplies a world rotation $R_B$ and origin $p_B$ for the base
+`link0`. Applying the inverse rigid transform to each world pose gives
+$p_{local}=R_B^T(p_{world}-p_B)$ and $R_{local}=R_B^T R_{world}$.
+Using compiled world poses includes the nest translation exactly once.
+The [executable frame check](../../docs/STATIC_CELL.ipynb) reconstructs
+world coordinates from these local values.
+
+| MuJoCo input in metres | Snapshot and RViz | MoveIt |
+| --- | --- | --- |
+| Box half sizes | Full side lengths | Full side lengths |
+| Cylinder radius and half length | Diameter, diameter, full length | Radius and full length |
+| Rotation matrix | Quaternion x, y, z, w | Eigen quaternion w, x, y, z |
+
+### Verify issue #22
+
+From the root, run `.venv/bin/python -m unittest tests.test_collision`.
+The reference checks cover a displaced, rotated base and the default
+tabletop, nest, flange and all roller orientations. From `workspaces/moveit`,
+run `bash ../../tests/ros2/check-moveit.sh`. The test changes only a
+temporary scene. Both clear paths passed locally. A box around the target
+caused rejection. A 2 cm cube at (0.675, 0, 0.5) m blocked the joint-space
+midpoint. RRTConnect found an alternative in the Docker check.
+[Independent verification](../../tests/ros2/check_detour.py) loaded the
+Panda in MuJoCo with the test cube, confirmed contact at the direct
+midpoint and found no contact at any of the 1,025 exported samples.
+The number of samples varies with the path. A planning
+failure or explicit collision rejection is also acceptable for that route.
 
 ## Verify issue #21
 
@@ -95,7 +143,7 @@ To check the local RViz replay, keep `bash plan.sh --rviz` running. From
 ROS_DOMAIN_ID=31 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST pixi run --locked python ../tests/ros2/check_moveit_preview.py
 ```
 
-The check observes joint 6 for ten seconds. It requires at least 30
+The check verifies 71 workcell markers in link0 and observes joint 6 for ten seconds. It requires at least 30
 distinct angles and both endpoint angles within 0.001 rad.
 
 The local reverse replay reached both reference angles with 162 distinct

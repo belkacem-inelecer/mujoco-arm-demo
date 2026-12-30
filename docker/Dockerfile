@@ -35,7 +35,7 @@ COPY workspaces/moveit/pixi.toml workspaces/moveit/pixi.lock ./
 RUN pixi install --locked && rm -rf /root/.cache/rattler
 COPY workspaces/moveit/CMakeLists.txt ./
 COPY tests/ros2/check_planner.cpp /opt/mrp/tests/ros2/
-COPY workspaces/moveit/src/planner.cpp src/planner.cpp
+COPY workspaces/moveit/src/ src/
 RUN pixi run --locked build
 USER ubuntu
 COPY workspaces/moveit/preview.py /opt/mrp/preview.py
