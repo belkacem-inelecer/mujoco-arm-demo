@@ -17,3 +17,14 @@ The launcher selects one workspace. Shared code accepts the controller as an arg
 The original Python modules re-export their public controller, scene and vision functions during migration. Keep the basic arm and independent gripper commands unchanged. After both ROS modes pass inspection parity, T27 preserves the standalone reference as an educational example.
 
 Run `python -m unittest -v tests.test_workspaces` to exercise a mathematical-only checkout without the MoveIt workspace or compatibility modules. See the [regression guide](REGRESSION_BASELINE.md) for model and rendering prerequisites.
+
+## Deferred architecture review
+
+Revisit [backlog issue #76](https://github.com/belkacem-inelecer/mujoco-arm-demo/issues/76) after all roadmap issues through #46 and the master issue #1 are complete. These proposals do not block v1.0.0.
+
+1. Centralize Panda description loading and validation.
+2. Preserve the planned gripper state during replay.
+3. Consolidate RViz process startup and shutdown.
+4. Share ROS integration test setup and teardown.
+
+Open the [interactive report](html/architecture-review-2026-12-30.html) in a browser. Follow the [review workflow](FEATURE_WORKFLOW.md#after-the-v100-roadmap) before scheduling changes.

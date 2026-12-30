@@ -43,7 +43,13 @@ In Codex, type `$` and select a skill. Send each prompt in chat, one at a time. 
 
 For direct control over one behavior, use `$tdd Write a failing test for [behavior], make it pass, then refactor.` Repeat for each behavior, commit manually and run `$code-review` on the complete diff. Skill reviews complement required PR approvals.
 
+## After the v1.0.0 roadmap
+
+Once all roadmap tickets through #46 and master issue #1 are complete, revisit [backlog issue #76](https://github.com/belkacem-inelecer/mujoco-arm-demo/issues/76). Use `$grilling` to evaluate each [proposal](MODULAR_ARCHITECTURE.md#deferred-architecture-review) against the released code. Record decisions with `$domain-modeling`. Use `$to-spec` and `$to-tickets` only for approved changes, then follow the usual branch and review workflow.
+
 ## Before you start
+
+Review the [project coding standards](CODING_STANDARDS.md) for the files you will change.
 
 Run commands from the repository root. The examples use GitHub CLI (`gh`) and Bash. Replace example values such as `42`, `short-name` and file paths with your own. Issue numbers and pull request numbers can differ.
 
