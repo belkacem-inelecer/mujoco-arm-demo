@@ -151,3 +151,7 @@ rejected trajectory cancellation, malformed feedback and stale feedback.
 Each causes an aborted task and prevents a new owner after an unconfirmed stop. Transition checks independently
 reject cycles, invalid timeouts and duplicate YAML keys. All test files
 remain under `tests/`.
+
+The integration tests first send an empty, invalid inspection goal and wait
+for its rejection. This confirms the DDS goal request and reply paths are both
+ready before the test submits its first motion command.

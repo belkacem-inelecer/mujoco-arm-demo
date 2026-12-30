@@ -23,6 +23,27 @@ for path in (ROOT / "ros2/install/mrp_interfaces/lib").glob("python*/site-packag
 from mrp_interfaces.action import Inspect
 
 
+def wait_for_goal_channel(client, wait):
+    """Confirm two-way DDS discovery before submitting a motion-producing goal."""
+    wait(client.server_is_ready)
+    probe = None
+    last_send = 0.
+
+    def acknowledged():
+        nonlocal probe, last_send
+        if probe is not None and probe.done():
+            if probe.result().accepted:
+                raise AssertionError("Empty inspection goal unexpectedly accepted")
+            return True
+        if time.monotonic() - last_send >= 2:
+            # Only the invalid readiness probe may be repeated after a lost reply.
+            probe = client.send_goal_async(Inspect.Goal())
+            last_send = time.monotonic()
+        return False
+
+    wait(acknowledged, timeout=15)
+
+
 class InspectionTests(unittest.TestCase):
     def start(self, changes=None):
         tmp = TemporaryDirectory()
@@ -63,6 +84,7 @@ class InspectionTests(unittest.TestCase):
                 self.assertLess(time.monotonic(), end, "Inspection action timeout")
                 rclpy.spin_once(node, timeout_sec=.02)
         wait(lambda: client.server_is_ready() and samples and samples[-1].header.stamp.sec >= 3)
+        wait_for_goal_channel(client, wait)
         return client, samples, wait
 
     @staticmethod
@@ -190,7 +212,7 @@ class HoldingFailureTests(unittest.TestCase):
                 self.assertLess(time.monotonic(), end)
                 rclpy.spin_once(node, timeout_sec=.02)
         try:
-            wait(client.server_is_ready)
+            wait_for_goal_channel(client, wait)
             feedback: list[str] = []
             goal = InspectionTests.send(client, wait, DEFAULT_MODE, feedback)
             self.assertTrue(goal.accepted)
