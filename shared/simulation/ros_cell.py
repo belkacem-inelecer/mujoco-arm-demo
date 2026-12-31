@@ -3,6 +3,7 @@ import argparse
 import math
 from contextlib import AbstractContextManager, ExitStack, nullcontext
 from pathlib import Path
+from typing import TYPE_CHECKING
 import time
 
 import mujoco
@@ -18,8 +19,13 @@ from shared.configuration import resolve
 from shared.models.adapter import load_robot
 from shared.models.panda import initialize
 from shared.scenes.cell import build
+from shared.tasks.machine import valid_dwell
 from shared.tasks.stability import Stability
 from shared.vision.ros_cameras import CameraStreams
+
+
+if TYPE_CHECKING:
+    from mrp_interfaces.srv import StartDwell
 
 
 class Cell:
@@ -52,9 +58,10 @@ class Cell:
         node.get_logger().info(f"{settings.robot.name} marks={scene.marks} "
                                f"missing_mark={scene.missing_mark} dt={self.model.opt.timestep}")
 
-    def start_dwell(self, request, response) -> object:
+    def start_dwell(self, request: "StartDwell.Request",
+                    response: "StartDwell.Response") -> "StartDwell.Response":
         """Arm the wrist gate from the current physics timestamp."""
-        response.accepted = math.isfinite(request.seconds) and .5 <= request.seconds < 1e9
+        response.accepted = valid_dwell(request.seconds)
         if response.accepted and self.gate is not None:
             self.gate.start(request.seconds)
             response.start_ns = round(self.data.time * 1e9)

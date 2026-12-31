@@ -15,6 +15,7 @@ class Stability:
             reference.joint(f"joint{index}").qpos[0] += offset
         mj.mj_forward(model, reference)
         camera = reference.cam("wrist")
+        self.axes = [int(model.joint(f"joint{i}").dofadr[0]) for i in range(1, 8)]
         self.position = camera.xpos.copy()
         self.rotation = camera.xmat.reshape(3, 3).copy()
         self.period = round(model.opt.timestep * 1e9)
@@ -42,9 +43,10 @@ class Stability:
         camera = data.cam("wrist")
         distance = np.linalg.norm(camera.xpos - self.position)
         trace = np.trace(self.rotation.T @ camera.xmat.reshape(3, 3))
-        if not (ready and not contact and distance <= .002
-                and trace >= 1 + 2 * cos(radians(1))
-                and np.max(np.abs(data.qvel[:7])) <= .01):
+        # Allow roundoff at the inclusive pose limits.
+        if not (ready and not contact and distance <= .002 + 1e-15
+                and trace >= 1 + 2 * cos(radians(1)) - 1e-14
+                and np.max(np.abs(data.qvel[self.axes])) <= .01):
             self.since = None
             return False
         if self.since is None:

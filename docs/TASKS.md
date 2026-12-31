@@ -77,7 +77,7 @@ After approach, the server calls `/mrp/start_dwell` with the configured duration
 in seconds. The simulator checks every 2 ms physics tick. The wrist optical
 centre must be within 2 mm of the configured inspection pose in world
 coordinates, its rotation within 1 degree, and each of the seven arm joint
-speeds at most 0.01 rad/s. The renderer must be ready and the cell must have
+speeds at most 0.01 rad/s (joint1 through joint7). The renderer must be ready and the cell must have
 zero contacts. A disturbance or missing tick restarts the dwell. Reset
 disarms the gate. The minimum duration is 0.5 simulation seconds.
 

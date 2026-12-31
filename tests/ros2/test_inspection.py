@@ -11,7 +11,7 @@ import unittest
 import rclpy
 from action_msgs.msg import GoalStatus
 from rclpy.action import ActionClient
-from sensor_msgs.msg import JointState
+from sensor_msgs.msg import Image, JointState
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -45,7 +45,7 @@ def wait_for_goal_channel(client, wait):
 
 
 class InspectionTests(unittest.TestCase):
-    def start(self, changes=None):
+    def start(self, changes=None, delayed_frames: list[Image] | None = None):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         config = yaml.safe_load((ROOT / "config/inspection.yaml").read_text())
@@ -54,8 +54,13 @@ class InspectionTests(unittest.TestCase):
                 config["states"][name].update(values)
         path = Path(tmp.name) / "task.yaml"
         path.write_text(yaml.safe_dump(config))
+        command = ["ros2", "launch", "simulation.launch.py", "task:=true", f"task_config:={path}"]
+        if delayed_frames is not None:
+            settings = Path(tmp.name) / "simulation.yaml"
+            settings.write_text("controller: {travel: 5.0, period: 12.0}\ntask: {dwell: 5.5}\n")
+            command.append(f"config:={settings}")
         process = subprocess.Popen(
-            ["ros2", "launch", "simulation.launch.py", "task:=true", f"task_config:={path}"],
+            command,
             start_new_session=True,
         )
 
@@ -74,6 +79,8 @@ class InspectionTests(unittest.TestCase):
         self.addCleanup(node.destroy_node)
         client = ActionClient(node, Inspect, "/mrp/inspect")
         self.addCleanup(client.destroy)
+        if delayed_frames is not None:
+            node.create_subscription(Image, "/mrp/stable_wrist", delayed_frames.append, 1)
         samples: list[JointState] = []
         node.create_subscription(JointState, "/joint_states", samples.append, 10)
 
@@ -123,7 +130,7 @@ class InspectionTests(unittest.TestCase):
             self.assertFalse(self.send(client, wait, absent, []).accepted)
 
     def test_cancel_and_reuse(self):
-        client, samples, wait = self.start({"settling": {"seconds": 4.}})
+        client, samples, wait = self.start()
         feedback: list[str] = []
         goal = self.send(client, wait, DEFAULT_MODE, feedback)
         self.assertTrue(goal.accepted)
@@ -148,6 +155,24 @@ class InspectionTests(unittest.TestCase):
         result = goal.get_result_async()
         wait(result.done, timeout=120)
         self.assertEqual(result.result().status, GoalStatus.STATUS_SUCCEEDED, result.result().result.message)
+
+    @unittest.skipUnless("mathematical" in MODES, "Requires configurable mathematical travel")
+    def test_delayed_capture(self):
+        """A slow approach must finish before the first eligible wrist frame."""
+        frames: list[Image] = []
+        client, samples, wait = self.start(delayed_frames=frames)
+        feedback: list[str] = []
+        goal = self.send(client, wait, "mathematical", feedback)
+        self.assertTrue(goal.accepted)
+        result = goal.get_result_async()
+        wait(lambda: "settling" in feedback or result.done())
+        self.assertIn("settling", feedback)
+        self.assertGreater(samples[-1].header.stamp.sec, 5.5)
+        self.assertFalse(frames)
+        wait(result.done)
+        self.assertEqual(result.result().status, GoalStatus.STATUS_SUCCEEDED, result.result().result.message)
+        self.assertTrue(frames)
+        self.assertEqual(result.result().result.marks, 8)
 
     def test_timeout(self):
         client, _, wait = self.start({"approach": {"timeout": .05}})

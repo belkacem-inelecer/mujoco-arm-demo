@@ -2,6 +2,8 @@
 from array import array
 
 import mujoco
+from rclpy.publisher import Publisher
+from rclpy.time import Time
 from sensor_msgs.msg import Image
 from visualization_msgs.msg import Marker, MarkerArray
 
@@ -30,7 +32,9 @@ class CameraStreams:
             self.renderer.close()
             self.renderer = None
 
-    def capture(self, data, stamp, stable=None, eligible=False):
+    def capture(self, data: mujoco.MjData, stamp: Time, stable: Publisher | None = None,
+                eligible: bool = False) -> None:
+        """Render subscribed views and forward only eligible wrist frames to stable."""
         now = stamp.nanoseconds
         if now < self.next_ns:
             return

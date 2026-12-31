@@ -6,6 +6,11 @@ from pathlib import Path
 from shared.configuration import read_yaml
 
 
+def valid_dwell(seconds: object) -> bool:
+    """Accept simulation seconds that fit the service's nanosecond range."""
+    return isinstance(seconds, (float, int)) and not isinstance(seconds, bool) and .5 <= seconds < 1e9
+
+
 @dataclass(frozen=True)
 class State:
     operation: str
@@ -57,7 +62,7 @@ class Task:
                     raise ValueError(f"Unsupported target at {name}")
                 seconds = row.get("seconds", 0.)
                 if operation == "wait" and (
-                    type(seconds) not in (int, float) or not .5 <= seconds < timeout
+                    not valid_dwell(seconds) or seconds >= timeout
                 ):
                     raise ValueError(f"Invalid wait at {name}")
                 states[name] = State(**row)

@@ -8,10 +8,11 @@ from shared.configuration import DEFAULT
 from shared.models.adapter import load_robot
 
 
-def build(missing_mark=False, marks=DEFAULT.scene.marks, robot=None, compensate_gravity=False):
+def build(missing_mark=False, marks=DEFAULT.scene.marks, robot=None, compensate_gravity: bool = False) -> mj.MjModel:
     """
     - Load the workcell and add the hardware and wrist camera.
     - Omit one paint mark if missing_mark is true.
+    - Optionally compensate gravity on the robot and its payload.
     - Return the compiled MuJoCo model.
     """
     spec = mj.MjSpec.from_file(str(Path(__file__).with_name("workspace.xml")))

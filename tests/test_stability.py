@@ -37,6 +37,18 @@ class StabilityTests(unittest.TestCase):
                                                 tick == 200 and disturbance == "contact")
                     self.assertEqual(eligible, tick >= 451)
 
+    def test_inclusive_limits(self):
+        self.gate.start(.5)
+        camera = self.data.cam("wrist")
+        camera.xpos[0] += .002
+        angle = np.deg2rad(1)
+        c, s = np.cos(angle), np.sin(angle)
+        camera.xmat[:] = (self.gate.rotation @ [[c, -s, 0], [s, c, 0], [0, 0, 1]]).ravel()
+        self.data.qvel[0] = .01
+        for tick in range(251):
+            self.data.time = tick / 500
+            self.assertEqual(self.gate.update(self.data, True, False), tick == 250)
+
     def test_delayed_approach(self):
         for tick in range(4000):
             self.data.time = tick / 500
