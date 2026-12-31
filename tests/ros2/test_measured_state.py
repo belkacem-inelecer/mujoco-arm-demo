@@ -39,7 +39,10 @@ class MeasuredStateTests(unittest.TestCase):
 
         positions = validate_joint_state(msg, 10.25, JOINTS)
 
-        self.assertEqual(positions, dict(zip(JOINTS, msg.position, strict=True)))
+        self.assertEqual(positions, {
+            "joint1": 0.1, "joint2": 0.1, "joint3": 0.1, "joint4": 0.1,
+            "joint5": 0.1, "joint6": 0.1, "joint7": 0.1,
+        })
 
     def test_rejects_feedback_older_than_quarter_simulated_second(self):
         with self.assertRaisesRegex(ValueError, "stale"):
@@ -81,7 +84,20 @@ class MeasuredStateTests(unittest.TestCase):
         with patch("description.trajectory_client.wait_for_message", side_effect=replies):
             positions = measured_positions(object(), JOINTS)
 
-        self.assertEqual(positions, dict(zip(JOINTS, fresh.position, strict=True)))
+        self.assertEqual(positions, {
+            "joint1": 0.1, "joint2": 0.1, "joint3": 0.1, "joint4": 0.1,
+            "joint5": 0.1, "joint6": 0.1, "joint7": 0.1,
+        })
+
+    def test_fails_at_deadline_when_only_stale_feedback_arrives(self):
+        stale = joint_state(stamp=9.0)
+        replies = [(True, stale), (True, simulation_clock(10.0))]
+        clock = [0.0, 0.0, 0.0, 0.0, 6.0]
+
+        with (patch("description.trajectory_client.wait_for_message", side_effect=replies),
+              patch("description.trajectory_client.time.monotonic", side_effect=clock)):
+            with self.assertRaisesRegex(RuntimeError, "Stale or invalid joint feedback"):
+                measured_positions(object(), JOINTS)
 
 
 if __name__ == "__main__":

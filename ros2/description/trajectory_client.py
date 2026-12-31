@@ -21,6 +21,10 @@ def measured_positions(node: Node, required_joints: Sequence[str]) -> dict[str, 
     are returned by name in radians. Invalid and stale samples are ignored
     while waiting. Raises ``RuntimeError`` if feedback or the simulation clock
     is unavailable, or no valid sample arrives before the deadline.
+
+    Example::
+
+        positions = measured_positions(node, tuple(planner.names))
     """
     deadline = time.monotonic() + 5.
     received_state = False

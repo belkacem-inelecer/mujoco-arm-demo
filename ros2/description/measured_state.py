@@ -16,6 +16,10 @@ def validate_joint_state(
     ``clock_seconds`` and the joint-state stamp use simulated seconds. All
     joint position and velocity entries must be finite, and the state stamp
     must be no more than ``MAX_FEEDBACK_AGE_SECONDS`` behind the clock.
+
+    Example::
+
+        positions = validate_joint_state(state, 12.0, ("joint1", "joint2"))
     """
     names = tuple(state.name)
     positions = tuple(state.position)
