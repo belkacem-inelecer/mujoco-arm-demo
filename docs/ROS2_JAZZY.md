@@ -380,6 +380,12 @@ within five seconds the cancellation is rejected. Wait for the terminal action
 result before submitting another goal. The integration test exercises malformed
 goals, reversed joint order, mid-motion cancellation and reuse.
 
+## Run an inspection task
+
+The [task guide](TASKS.md) documents `task:=true`, the shared inspection
+action, configuration, progress and cancellation. Rebuild the ROS workspace
+and source `install/setup.bash` when using the new custom action type.
+
 ## Execute MoveIt goals
 
 Use the [MoveIt execution guide](../workspaces/moveit/README.md#execute-in-mujoco) to run approach and retreat with the same trajectory action and feedback as mathematical mode.

@@ -235,3 +235,8 @@ joint 6 samples in one run. The sample count can vary. RViz2 also rendered
 the Panda with global status OK during the forward preview.
 
 ![Panda in RViz2 during the MoveIt preview](../../docs/images/moveit-plan.png)
+
+During export, MoveIt refreshes the collision-body transforms for every
+interpolated joint sample. Reusing transforms from the previous sample can
+miss a link striking an obstacle between two clear waypoints. The blocked-route
+test independently checks each accepted sample with MuJoCo.

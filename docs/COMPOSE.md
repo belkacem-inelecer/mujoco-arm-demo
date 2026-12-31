@@ -38,6 +38,11 @@ bash tests/docker/test-compose.sh
 
 The test checks both one-shot outputs and reads the logs in replacement containers.
 
+## Automated inspection
+
+The [task guide](TASKS.md#docker) shows how to launch a task-enabled container
+and send the same YAML task through either planner.
+
 ## Pull request checks
 
 GitHub Actions runs two independent CPU jobs on Ubuntu 24.04. Reproduce them

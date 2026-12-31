@@ -93,7 +93,7 @@ void plan(const std::string& dir, const std::string& start, const std::string& g
   for (const auto& name : arm->getVariableNames())
     out << name << ' ';
   out << '\n' << std::setprecision(17);
-  auto write_point = [&](const moveit::core::RobotState& state) {
+  auto write_point = [&](moveit::core::RobotState& state) {
     if (!state.satisfiesBounds(arm))
       throw std::runtime_error("Path violates joint limits");
     if (scene->isStateColliding(state, arm->getName()))
@@ -104,8 +104,9 @@ void plan(const std::string& dir, const std::string& start, const std::string& g
   };
   // Preserve corners and limit joint group distance between exported samples.
   constexpr double resolution = 0.005;
-  write_point(path.getFirstWayPoint());
-  auto sample = initial;
+  // The mutable collision-check overload refreshes transforms after interpolation.
+  auto sample = path.getFirstWayPoint();
+  write_point(sample);
   for (size_t i = 1; i < path.getWayPointCount(); ++i)
   {
     const auto& from = path.getWayPoint(i - 1);

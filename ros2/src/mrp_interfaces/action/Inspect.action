@@ -1,0 +1,11 @@
+# Task names are configured by the server. Mode is mathematical or moveit.
+string task
+string mode
+---
+bool success
+string outcome
+string message
+int32 marks
+---
+string state
+string detail

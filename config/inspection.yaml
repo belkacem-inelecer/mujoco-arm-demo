@@ -1,0 +1,9 @@
+name: flange_inspection
+start: initialization
+states:
+  initialization: {operation: initialize, timeout: 10, next: home}
+  home: {operation: move, target: home, timeout: 90, next: approach}
+  approach: {operation: move, target: inspection, timeout: 90, next: settling}
+  settling: {operation: wait, seconds: 0.5, timeout: 10, next: inspection}
+  inspection: {operation: capture, timeout: 10, next: retreat}
+  retreat: {operation: move, target: home, timeout: 90, next: done}
