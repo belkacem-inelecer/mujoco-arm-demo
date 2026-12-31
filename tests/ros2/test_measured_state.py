@@ -1,8 +1,11 @@
 """Behavior tests for measured joint snapshot validation."""
 import unittest
-from types import SimpleNamespace
+from unittest.mock import patch
 
 from description.measured_state import validate_joint_state
+from description.trajectory_client import measured_positions
+from rosgraph_msgs.msg import Clock
+from sensor_msgs.msg import JointState
 
 
 JOINTS = [f"joint{index}" for index in range(1, 8)]
@@ -14,12 +17,20 @@ def joint_state(names=None, positions=None, velocities=None, stamp=10.0):
     velocities = [0.0] * len(names) if velocities is None else velocities
     seconds = int(stamp)
     nanoseconds = round((stamp - seconds) * 1e9)
-    return SimpleNamespace(
-        name=names,
-        position=positions,
-        velocity=velocities,
-        header=SimpleNamespace(stamp=SimpleNamespace(sec=seconds, nanosec=nanoseconds)),
-    )
+    msg = JointState()
+    msg.name = names
+    msg.position = positions
+    msg.velocity = velocities
+    msg.header.stamp.sec = seconds
+    msg.header.stamp.nanosec = nanoseconds
+    return msg
+
+
+def simulation_clock(seconds):
+    msg = Clock()
+    msg.clock.sec = int(seconds)
+    msg.clock.nanosec = round((seconds - int(seconds)) * 1e9)
+    return msg
 
 
 class MeasuredStateTests(unittest.TestCase):
@@ -60,6 +71,17 @@ class MeasuredStateTests(unittest.TestCase):
                 setattr(msg, field, values)
                 with self.assertRaisesRegex(ValueError, "finite"):
                     validate_joint_state(msg, 10.0, JOINTS)
+
+    def test_waits_for_fresh_feedback_after_a_stale_sample(self):
+        stale = joint_state(stamp=9.0)
+        fresh = joint_state(stamp=10.0)
+        replies = [(True, stale), (True, simulation_clock(10.0)),
+                   (True, fresh), (True, simulation_clock(10.0))]
+
+        with patch("description.trajectory_client.wait_for_message", side_effect=replies):
+            positions = measured_positions(object(), JOINTS)
+
+        self.assertEqual(positions, dict(zip(JOINTS, fresh.position, strict=True)))
 
 
 if __name__ == "__main__":

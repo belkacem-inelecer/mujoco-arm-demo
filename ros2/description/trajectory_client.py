@@ -15,7 +15,13 @@ from .measured_state import validate_joint_state
 
 
 def measured_positions(node: Node, required_joints: Sequence[str]) -> dict[str, float]:
-    """Read the next simulated joint sample in radians."""
+    """Wait up to five wall-time seconds for valid measured positions.
+
+    ``required_joints`` lists the arm joints the caller needs. Joint positions
+    are returned by name in radians. Invalid and stale samples are ignored
+    while waiting. Raises ``RuntimeError`` if feedback or the simulation clock
+    is unavailable, or no valid sample arrives before the deadline.
+    """
     deadline = time.monotonic() + 5.
     received_state = False
     received_clock = False
@@ -40,10 +46,8 @@ def measured_positions(node: Node, required_joints: Sequence[str]) -> dict[str, 
         raise RuntimeError("No joint feedback")
     if not received_clock:
         raise RuntimeError("No simulation clock")
-    if validation_error and ("stale" in validation_error or "future" in validation_error):
-        raise RuntimeError("Stale joint feedback or simulation reset")
     if validation_error:
-        raise RuntimeError(f"Invalid joint feedback: {validation_error}")
+        raise RuntimeError(f"Stale or invalid joint feedback: {validation_error}")
     raise RuntimeError("Stale joint feedback or simulation reset")
 
 

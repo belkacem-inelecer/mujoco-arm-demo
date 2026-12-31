@@ -1,6 +1,6 @@
 """Validate measured joint feedback against the MuJoCo simulation clock."""
 from math import isfinite
-from typing import Iterable
+from collections.abc import Iterable
 
 from sensor_msgs.msg import JointState
 
