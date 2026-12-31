@@ -45,7 +45,7 @@ def wait_for_goal_channel(client, wait):
 
 
 class InspectionTests(unittest.TestCase):
-    def start(self, changes=None, delayed_frames: list[Image] | None = None):
+    def start(self, changes=None, delayed_frames: list[Image] | None = None, settings=None):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         config = yaml.safe_load((ROOT / "config/inspection.yaml").read_text())
@@ -54,11 +54,16 @@ class InspectionTests(unittest.TestCase):
                 config["states"][name].update(values)
         path = Path(tmp.name) / "task.yaml"
         path.write_text(yaml.safe_dump(config))
-        command = ["ros2", "launch", "simulation.launch.py", "task:=true", f"task_config:={path}"]
-        if delayed_frames is not None:
-            settings = Path(tmp.name) / "simulation.yaml"
-            settings.write_text("controller: {travel: 5.0, period: 12.0}\ntask: {dwell: 5.5}\n")
-            command.append(f"config:={settings}")
+        command = ["ros2", "launch", str(ROOT / "ros2/simulation.launch.py"),
+                   "task:=true", f"task_config:={path}"]
+        if delayed_frames is not None or settings is not None:
+            settings_path = Path(tmp.name) / "simulation.yaml"
+            values = settings or {}
+            if delayed_frames is not None:
+                values = {"controller": {"travel": 5.0, "period": 12.0},
+                          "task": {"dwell": 5.5}}
+            settings_path.write_text(yaml.safe_dump(values))
+            command.append(f"config:={settings_path}")
         process = subprocess.Popen(
             command,
             start_new_session=True,
@@ -182,6 +187,19 @@ class InspectionTests(unittest.TestCase):
         outcome = result.result()
         self.assertEqual(outcome.status, GoalStatus.STATUS_ABORTED)
         self.assertEqual(outcome.result.outcome, "TIMEOUT")
+        self.assertIn("hold_confirmed=True", outcome.result.message)
+
+    @unittest.skipUnless("mathematical" in MODES, "Requires the Mathematical planner")
+    def test_planner_failure_reports_failure_and_confirms_hold(self):
+        client, _, wait = self.start(settings={"controller": {"joint4_offset": 8.0}})
+        goal = self.send(client, wait, "mathematical", [])
+        self.assertTrue(goal.accepted)
+        result = goal.get_result_async()
+        wait(result.done, timeout=150)
+        outcome = result.result()
+        self.assertEqual(outcome.status, GoalStatus.STATUS_ABORTED, outcome.result.message)
+        self.assertEqual(outcome.result.outcome, "FAILED")
+        self.assertIn("Planner failed", outcome.result.message)
         self.assertIn("hold_confirmed=True", outcome.result.message)
 
 

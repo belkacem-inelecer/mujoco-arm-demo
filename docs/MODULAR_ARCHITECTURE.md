@@ -42,5 +42,18 @@ cancellation belong to the server. All task tests live under `tests/`.
 The Mathematical and MoveIt entry points obtain their start positions through
 the shared ROS 2 trajectory client. Its measured-state module validates joint
 layout, finite values, and freshness against simulation time before returning
-positions. The inspection action still has additional local feedback and
-safe-hold checks; its execution refactor is tracked separately in issue #87.
+positions.
+
+The ROS inspection entry point in `ros2/description/inspection.py` owns ROS
+subscriptions, service clients, the unchanged `/mrp/inspect` action, and
+inspection-specific feedback and safe-hold checks. `InspectionRunner` in
+`ros2/description/inspection_runner.py` owns task progression, image evidence,
+retries, cancellation policy, and the order used to stop safely. The
+`MathematicalPlannerAdapter` and `MoveItPlannerAdapter` in
+`ros2/description/planner_adapters.py` own launching, polling, completion, and
+cancellation of their respective planner commands. Both adapters use the same
+runner lifecycle. ROS action and service definitions remain in
+`ros2/src/mrp_interfaces/`; no public action fields or endpoint changed.
+
+Run the behavior checks through the public `/mrp/inspect` action using the
+integration suite in `tests/ros2/test_inspection.py`.
