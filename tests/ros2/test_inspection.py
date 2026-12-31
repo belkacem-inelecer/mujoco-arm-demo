@@ -126,12 +126,15 @@ class InspectionTests(unittest.TestCase):
         client, samples, wait = self.start({"settling": {"seconds": 4.}})
         feedback: list[str] = []
         goal = self.send(client, wait, DEFAULT_MODE, feedback)
-        wait(lambda: "approach" in feedback)
+        self.assertTrue(goal.accepted)
+        result = goal.get_result_async()
+        wait(lambda: "approach" in feedback or result.done())
+        if result.done():
+            self.fail(f"Inspection ended before cancellation: {result.result().result.message}")
         wait(lambda: dict(zip(samples[-1].name, samples[-1].position))["joint6"] > 1.65)
         cancel = goal.cancel_goal_async()
         wait(cancel.done)
         self.assertTrue(cancel.result().goals_canceling)
-        result = goal.get_result_async()
         wait(result.done, timeout=15)
         outcome = result.result()
         self.assertEqual(outcome.status, GoalStatus.STATUS_CANCELED, outcome.result.message)

@@ -293,16 +293,31 @@ class ControlTest(unittest.TestCase):
             return np.array([state.position[state.name.index(f"joint{i}")] for i in range(1, 8)])
 
         # Let the initially unloaded arm settle under gravity before measuring drift.
-        wait(lambda: samples[-1].header.stamp.sec >= 3)
-        wait(lambda: max(map(abs, samples[-1].velocity)) < .01)
-        before = angles(samples[-1])
-        first = len(samples)
+        quiet_since = None
+
+        def settled():
+            nonlocal quiet_since
+            if not measured:
+                return False
+            state = measured[-1]
+            stamp = state.header.stamp.sec + state.header.stamp.nanosec * 1e-9
+            if stamp < 3 or max(map(abs, state.velocity)) >= .001:
+                quiet_since = None
+                return False
+            if quiet_since is None:
+                quiet_since = stamp
+            return stamp - quiet_since >= .5
+
+        wait(settled)
+        before = angles(measured[-1])
+        first = len(measured)
         blocked = ["0", ".3", "0", "-2.29079", "0", "2.59079", "-.7853"]
         code, output = run("--joints", *blocked)
         self.assertNotEqual(code, 0)
         self.assertIn("Collision at requested", output)
         self.assertFalse(feedback)
-        for state in samples[first:]:
+        self.assertGreater(len(measured), first)
+        for state in measured[first:]:
             np.testing.assert_allclose(angles(state), before, atol=.005)
         for pose in ("inspection", "home"):
             start = angles(samples[-1])
