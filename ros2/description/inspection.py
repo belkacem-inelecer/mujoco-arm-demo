@@ -49,6 +49,7 @@ class Inspection(Node):
         self.sample: tuple[float, JointState] | None = None
         self.clock: tuple[float, float] | None = None
         self.image: Image | None = None
+        self.acquisition_failures: list[str] = []
         group = ReentrantCallbackGroup()
         self.create_subscription(JointState, "/joint_states", self.observe, 1, callback_group=group)
         self.create_subscription(Clock, "/clock", self.observe_clock, 1, callback_group=group)
@@ -207,52 +208,106 @@ class Inspection(Node):
             self.move(goal, state, deadline)
         elif state.operation == "wait":
             self.image = None
-            latest = None
-
-            def receive(msg):
-                nonlocal latest
-                latest = msg
-
-            stable = self.create_subscription(
-                Image, "/mrp/stable_wrist", receive, 1,
-                callback_group=ReentrantCallbackGroup())
+            self.acquisition_failures = []
             try:
-                self.wait_for(goal, deadline, self.dwell.service_is_ready)
-                request = self.dwell.call_async(StartDwell.Request(seconds=float(state.seconds)))
-                self.wait_for(goal, deadline, request.done)
-                response = request.result()
-                if not response.accepted:
-                    raise RuntimeError("Simulator rejected settling duration")
-                earliest = response.start_ns + round(state.seconds * 1e9)
-
-                def fresh():
-                    image, clock = latest, self.clock
-                    if image is None or clock is None or not self.valid_feedback(self.sample, clock):
-                        return False
-                    stamp = image.header.stamp
-                    ns = stamp.sec * 1_000_000_000 + stamp.nanosec
-                    if ns >= earliest and 0 <= clock[1] - ns * 1e-9 <= .25:
-                        self.image = image
-                        return True
-                    return False
-
-                self.wait_for(goal, deadline, fresh)
-            finally:
-                self.destroy_subscription(stable)
+                self.acquire_frame(goal, deadline, state.seconds)
+            except (ValueError, TimeoutError, RuntimeError) as error:
+                self.acquisition_failures.append(f"attempt 1: {error}")
         elif state.operation == "capture":
-            image = self.image
-            if image is None or image.header.frame_id != "wrist_optical":
-                raise ValueError("Expected a stable wrist frame")
-            if image.encoding != "rgb8" or image.step < 3 * image.width:
-                raise ValueError("Expected RGB8 wrist image")
-            rows = np.frombuffer(bytes(image.data), dtype=np.uint8).reshape(image.height, image.step)
-            rgb = rows[:, :3*image.width].reshape(image.height, image.width, 3)
-            return count_marks(rgb)
+            failures = self.acquisition_failures
+            if not failures:
+                try:
+                    return self.count_image(self.image)
+                except ValueError as error:
+                    failures.append(f"attempt 1: {error}")
+            for attempt in range(1, 3):
+                target = None
+                try:
+                    previous_clock = self.clock
+                    if previous_clock is None:
+                        self.wait_for(goal, deadline, lambda: self.clock is not None)
+                        previous_clock = self.clock
+                    assert previous_clock is not None
+                    target = previous_clock[1] + .5
+                    # Arm stability immediately. If acquisition fails early, wait
+                    # until the retry interval elapses before another attempt.
+                    # Divide the remaining time fairly so missing frames cannot consume
+                    # the budget reserved for subsequent attempts.
+                    remaining = deadline - time.monotonic()
+                    attempt_deadline = time.monotonic() + remaining / (3 - attempt)
+                    self.acquire_frame(goal, attempt_deadline,
+                                       .5)
+                    return self.count_image(self.image)
+                except (ValueError, TimeoutError, RuntimeError) as error:
+                    failures.append(f"attempt {attempt + 1}: {error}")
+                    if attempt < 2 and target is None:
+                        break
+                    if attempt < 2:
+                        try:
+                            self.wait_for(goal, deadline, lambda: self.clock is not None
+                                          and target is not None and self.clock[1] >= target)
+                        except (TimeoutError, RuntimeError) as wait_error:
+                            failures.append(f"retry interval: {wait_error}")
+                            break
+                except Interrupted as error:
+                    raise Interrupted(f"{error}; " + "; ".join(failures)) from error
+            raise RuntimeError("Image acquisition failed: " + "; ".join(failures))
         return -1
+
+    @staticmethod
+    def count_image(image: Image | None) -> int:
+        """Count a valid wrist image. Invalid transport data can be retried."""
+        if image is None or image.header.frame_id != "wrist_optical":
+            raise ValueError("Missing wrist frame or unexpected camera frame")
+        if (image.encoding != "rgb8" or image.width <= 0 or image.height <= 0
+                or image.step < 3 * image.width or len(image.data) != image.height * image.step):
+            raise ValueError("Malformed RGB8 wrist image")
+        rows = np.frombuffer(bytes(image.data), dtype=np.uint8).reshape(image.height, image.step)
+        rgb = rows[:, :3 * image.width].reshape(image.height, image.width, 3)
+        return count_marks(rgb)
+
+    def acquire_frame(self, goal, deadline: float, seconds: float) -> None:
+        """Acquire a fresh wrist frame after the requested stability dwell."""
+        clock = self.clock
+        if clock is None:
+            raise RuntimeError("No simulation clock for image retry")
+        self.image = None
+        latest = None
+
+        def receive(msg):
+            nonlocal latest
+            latest = msg
+
+        stable = self.create_subscription(Image, "/mrp/stable_wrist", receive, 1,
+                                          callback_group=ReentrantCallbackGroup())
+        try:
+            self.wait_for(goal, deadline, self.dwell.service_is_ready)
+            request = self.dwell.call_async(StartDwell.Request(seconds=float(seconds)))
+            self.wait_for(goal, deadline, request.done)
+            response = request.result()
+            if not response.accepted:
+                raise RuntimeError("Simulator rejected image retry dwell")
+            earliest = response.start_ns + round(seconds * 1e9)
+
+            def fresh():
+                image, clock_now = latest, self.clock
+                if image is None or clock_now is None or not self.valid_feedback(self.sample, clock_now):
+                    return False
+                stamp = image.header.stamp
+                image_ns = stamp.sec * 1_000_000_000 + stamp.nanosec
+                if image_ns >= earliest and 0 <= clock_now[1] - image_ns * 1e-9 <= .25:
+                    self.image = image
+                    return True
+                return False
+
+            self.wait_for(goal, deadline, fresh)
+        finally:
+            self.destroy_subscription(stable)
 
     def execute(self, goal):
         state = self.task.start
         marks = -1
+        self.acquisition_failures = []
         try:
             while state != "done":
                 config = self.task.states[state]
@@ -271,6 +326,13 @@ class Inspection(Node):
             held = self.hold()
             self.faulted = not held
             message = f"{state}: {error or 'Cancellation requested'}; hold_confirmed={held}"
+            if self.acquisition_failures and not all(
+                evidence in message for evidence in self.acquisition_failures
+            ):
+                message += "; acquisition_evidence=" + "; ".join(self.acquisition_failures)
+            if marks >= 0:
+                verdict = "PASS" if marks == self.settings.task.expected_marks else "REVIEW"
+                message += f"; inspection_verdict={verdict}"
             outcome = "CANCELLED" if isinstance(error, Interrupted) else (
                 "TIMEOUT" if isinstance(error, TimeoutError) else "FAILED")
             if isinstance(error, Interrupted) and not held:
