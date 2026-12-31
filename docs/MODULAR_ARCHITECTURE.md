@@ -12,7 +12,7 @@ Run `python main.py` from the project root as before. The equivalent direct entr
 | [Vision](../shared/vision/camera.py) | Capture images, detect marks and support optional live display and recording. |
 | [MoveIt workspace](../workspaces/moveit/README.md) | Check MoveIt plugin loading separately from the standalone inspection. |
 
-The launcher selects one workspace. Shared code accepts the controller as an argument and never imports a planner. Neither workspace depends on the other. The fixed schedule is specific to the standalone reference. ROS execution and stability-based capture come later.
+The launcher selects one workspace. Shared code accepts the controller as an argument and never imports a planner. Neither workspace depends on the other. The fixed schedule is specific to the standalone reference. Both ROS planners use the [measured wrist stability gate](TASKS.md).
 
 The original Python modules re-export their public controller, scene and vision functions during migration. Keep the basic arm and independent gripper commands unchanged. After both ROS modes pass inspection parity, T27 preserves the standalone reference as an educational example.
 

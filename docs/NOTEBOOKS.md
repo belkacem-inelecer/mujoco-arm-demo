@@ -5,6 +5,7 @@ explanations and executable checks of the robot mathematics.
 
 | Notebook | Purpose |
 | --- | --- |
+| [STABILITY](STABILITY.ipynb) | Verify wrist pose tolerances and gravity compensation |
 | [QUINTIC](QUINTIC.ipynb) | Derive smooth trajectories and verify their derivatives |
 | [STATIC_CELL](STATIC_CELL.ipynb) | Verify obstacle positions and frame transforms |
 | [SPLINE_CHECK](SPLINE_CHECK.ipynb) | Verify trajectory limit rejection |

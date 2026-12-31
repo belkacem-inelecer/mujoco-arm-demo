@@ -1,0 +1,7 @@
+# Continuous stability duration in simulation seconds, at least 0.5 and below 1e9.
+float64 seconds
+---
+# Invalid durations leave the current dwell unchanged.
+bool accepted
+# Simulation clock nanoseconds at acceptance. Zero on rejection.
+int64 start_ns

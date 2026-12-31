@@ -33,6 +33,12 @@ class TaskTests(unittest.TestCase):
                 Task.parse(bad)
 
 
+    def test_minimum_dwell(self):
+        data = yaml.safe_load((ROOT / "config/inspection.yaml").read_text())
+        data["states"]["settling"]["seconds"] = .49
+        with self.assertRaises(ValueError):
+            Task.parse(data)
+
     def test_duplicate_yaml_keys(self) -> None:
         with TemporaryDirectory() as directory:
             path = Path(directory) / "invalid.yaml"

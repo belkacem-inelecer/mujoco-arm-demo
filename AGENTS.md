@@ -10,4 +10,6 @@ This includes standalone verification tools, smoke-test packages, test fixtures,
 
 ## Docker verification
 
-Run Docker builds in the background and queue the relevant tests to run automatically after a successful build. Continue independent work. Report pending checks without holding up the handoff, and verify the results before claiming success.
+When Docker verification is needed, give the user the exact commands to run from the repository root. Use `bash tests/docker/ci.sh mathematical` or `bash tests/docker/ci.sh moveit` for the relevant mode. Each script runs its tests after a successful build.
+
+The user runs the commands. Do not start, monitor or wait for Docker builds or tests. Continue independent work and ask the user to report when the commands finish, including the output of any failure. Mark verification as pending until the user reports the results.

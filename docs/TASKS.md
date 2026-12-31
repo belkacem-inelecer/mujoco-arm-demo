@@ -64,13 +64,34 @@ first from `workspaces/moveit/` with `pixi install --locked` and
 
 PASS and REVIEW reuse the existing mark counter and configured expected
 count. REVIEW can be successful task execution. Inspection policies follow
-in #26. The fixed settling dwell uses simulation time. Measured stability
-follows in #25. State timeouts use monotonic wall time, so pausing the
+in #26. State timeouts use monotonic wall time, so pausing the
 simulation still produces a bounded failure.
 
 Both planner commands use the shared trajectory action. Movement feedback
 remains on `/trajectory/follow_joint_trajectory`; inspection feedback reports
 the task's phases. The task server does not add a second controller.
+
+## Measured stability
+
+After approach, the server calls `/mrp/start_dwell` with the configured duration
+in seconds. The simulator checks every 2 ms physics tick. The wrist optical
+centre must be within 2 mm of the configured inspection pose in world
+coordinates, its rotation within 1 degree, and each of the seven arm joint
+speeds at most 0.01 rad/s (joint1 through joint7). The renderer must be ready and the cell must have
+zero contacts. A disturbance or missing tick restarts the dwell. Reset
+disarms the gate. The minimum duration is 0.5 simulation seconds.
+
+The simulator publishes eligible RGB8 frames on `/mrp/stable_wrist` at the
+normal camera cadence. The server accepts a frame only after the requested
+interval and within 250 ms of the current simulation clock. It counts marks
+from that exact frame. The raw stream continues independently. The legacy
+standalone capture timer has no role in this action.
+
+Task launches use MuJoCo gravity compensation on the Panda and its payload.
+Without it the static wrist position missed the target by 6.45 mm. The
+[stability notebook](STABILITY.ipynb) derives the pose tests and reproduces
+the static comparison. Run `python -m unittest tests.test_stability` from
+the project root to exercise disturbances and delayed approach.
 
 ## Configuration
 
