@@ -64,10 +64,11 @@ first from `workspaces/moveit/` with `pixi install --locked` and
 
 PASS requires exactly the configured eight marks. A valid frame with a missing
 or extra mark returns REVIEW and still follows the configured retreat state.
-Image acquisition retries twice after the first attempt. Each retry waits at
-least 0.5 simulation seconds and requires a fresh stable wrist frame. If all
+Image acquisition retries twice after the first attempt. Each retry requires a fresh wrist frame after 0.5 continuous simulation
+seconds of stability. Each attempt has a share of the capture wall-time budget. If all
 three frames are invalid, the action returns FAILED with marks -1, includes
-the acquisition errors in its result message, and attempts a safe hold. A
+the acquisition errors in its result message, and attempts a safe hold. If
+retreat fails after a valid capture, the result message retains the verdict. A
 failed hold latches the task server until operator restart. State timeouts use monotonic wall time, so pausing the
 simulation still produces a bounded failure.
 
