@@ -56,10 +56,21 @@ class MeasuredStateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "required"):
             validate_joint_state(joint_state(names=JOINTS[:-1]), 10.0, JOINTS)
 
-    def test_rejects_duplicate_joint_name(self):
+    def test_rejects_duplicate_required_joint_name(self):
         names = [*JOINTS[:-1], JOINTS[0]]
         with self.assertRaisesRegex(ValueError, "duplicate"):
             validate_joint_state(joint_state(names=names), 10.0, JOINTS)
+
+    def test_ignores_duplicate_joint_names_outside_required_arm(self):
+        names = [*JOINTS, "finger_joint", "finger_joint"]
+        msg = joint_state(names=names)
+
+        positions = validate_joint_state(msg, 10.0, JOINTS)
+
+        self.assertEqual(positions, {
+            "joint1": 0.1, "joint2": 0.1, "joint3": 0.1, "joint4": 0.1,
+            "joint5": 0.1, "joint6": 0.1, "joint7": 0.1,
+        })
 
     def test_rejects_mismatched_joint_arrays(self):
         msg = joint_state(velocities=[0.0] * 6)

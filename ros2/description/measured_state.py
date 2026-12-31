@@ -25,11 +25,15 @@ def validate_joint_state(
     positions = tuple(state.position)
     velocities = tuple(state.velocity)
     required = tuple(required_joints)
+    required_set = set(required)
     if not (len(names) == len(positions) == len(velocities)):
         raise ValueError("Joint feedback array lengths do not match")
-    if len(set(names)) != len(names):
-        raise ValueError("Joint feedback contains duplicate names")
-    missing = set(required) - set(names)
+    if len(required_set) != len(required):
+        raise ValueError("Required joint list contains duplicate names")
+    duplicates = sorted(name for name in required_set if names.count(name) > 1)
+    if duplicates:
+        raise ValueError(f"Joint feedback contains duplicate required joints: {duplicates}")
+    missing = required_set - set(names)
     if missing:
         raise ValueError(f"Joint feedback is missing required joints: {sorted(missing)}")
     if not all(isfinite(value) for value in (*positions, *velocities)):
@@ -46,4 +50,5 @@ def validate_joint_state(
         raise ValueError("Joint feedback timestamp is in the future")
     if age > MAX_FEEDBACK_AGE_SECONDS:
         raise ValueError("Joint feedback is stale")
-    return dict(zip(names, positions, strict=True))
+    return {name: position for name, position in zip(names, positions, strict=True)
+            if name in required_set}
