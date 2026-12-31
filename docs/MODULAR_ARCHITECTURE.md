@@ -38,3 +38,9 @@ transitions and timing. The pure transition model lives in
 `ros2/src/mrp_interfaces/action/Inspect.action`. It invokes the existing
 planner commands and shared trajectory executor. Runtime ownership and
 cancellation belong to the server. All task tests live under `tests/`.
+
+The Mathematical and MoveIt entry points obtain their start positions through
+the shared ROS 2 trajectory client. Its measured-state module validates joint
+layout, finite values, and freshness against simulation time before returning
+positions. The inspection action still has additional local feedback and
+safe-hold checks; its execution refactor is tracked separately in issue #87.

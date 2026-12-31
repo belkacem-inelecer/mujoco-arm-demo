@@ -181,3 +181,22 @@ remain under `tests/`.
 The integration tests first send an empty, invalid inspection goal and wait
 for its rejection. This confirms the DDS goal request and reply paths are both
 ready before the test submits its first motion command.
+
+## Measured joint feedback
+
+The Mathematical and MoveIt execution paths use the same measured-state
+validator before planning. It checks matching joint-name, position, and
+velocity arrays; required arm joints; finite positions and velocities; and
+the joint-state timestamp against `/clock`. A sample is fresh when it is no
+more than 0.25 simulated seconds old. Missing, duplicated, malformed, future,
+or stale feedback is rejected. Each caller waits for a fresh sample or reports
+failure at its existing deadline; neither caller substitutes a partial or
+previous sample. Inspection-specific stop-service readiness and safe-hold
+checks remain in the inspection server.
+
+Run the measured-state behavior tests in the locked Jazzy environment from
+`ros2/`:
+
+```bash
+pixi run --locked bash -c 'source install/setup.bash && python -m unittest discover -s ../tests/ros2 -p test_measured_state.py'
+```

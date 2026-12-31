@@ -1,20 +1,35 @@
 """ROS 2 transport shared by both planning workspaces."""
+from collections.abc import Sequence
 import time
 
 import rclpy
 from action_msgs.msg import GoalStatus
 from control_msgs.action import FollowJointTrajectory as Follow
 from rclpy.action import ActionClient
+from rclpy.node import Node
 from rclpy.wait_for_message import wait_for_message
 from rosgraph_msgs.msg import Clock
 from sensor_msgs.msg import JointState
 
+from .measured_state import validate_joint_state
 
-def measured_positions(node) -> dict[str, float]:
-    """Read the next simulated joint sample in radians."""
+
+def measured_positions(node: Node, required_joints: Sequence[str]) -> dict[str, float]:
+    """Wait up to five wall-time seconds for valid measured positions.
+
+    ``required_joints`` lists the arm joints the caller needs. Joint positions
+    are returned by name in radians. Invalid and stale samples are ignored
+    while waiting. Raises ``RuntimeError`` if feedback or the simulation clock
+    is unavailable, or no valid sample arrives before the deadline.
+
+    Example::
+
+        positions = measured_positions(node, tuple(planner.names))
+    """
     deadline = time.monotonic() + 5.
     received_state = False
     received_clock = False
+    validation_error = None
     while time.monotonic() < deadline:
         received, state = wait_for_message(
             JointState, node, "/joint_states", time_to_wait=min(1., deadline - time.monotonic()))
@@ -26,14 +41,17 @@ def measured_positions(node) -> dict[str, float]:
         if not received:
             continue
         received_clock = True
-        stamp = state.header.stamp
-        age = (now.clock.sec - stamp.sec) + (now.clock.nanosec - stamp.nanosec) * 1e-9
-        if 0 <= age <= .25:
-            return dict(zip(state.name, state.position, strict=True))
+        clock_seconds = now.clock.sec + now.clock.nanosec * 1e-9
+        try:
+            return validate_joint_state(state, clock_seconds, required_joints)
+        except ValueError as error:
+            validation_error = str(error)
     if not received_state:
         raise RuntimeError("No joint feedback")
     if not received_clock:
         raise RuntimeError("No simulation clock")
+    if validation_error:
+        raise RuntimeError(f"Stale or invalid joint feedback: {validation_error}")
     raise RuntimeError("Stale joint feedback or simulation reset")
 
 

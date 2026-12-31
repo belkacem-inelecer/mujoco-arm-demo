@@ -13,7 +13,7 @@ from workspaces.mathematical.planning import Planner
 
 
 def execute(node, planner: Planner, goal: str | list[float]) -> None:
-    measured = measured_positions(node)
+    measured = measured_positions(node, tuple(planner.names))
     segment = planner.plan(measured, goal)
     request = Follow.Goal()
     request.trajectory.joint_names = planner.names
