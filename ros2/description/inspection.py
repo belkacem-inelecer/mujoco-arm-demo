@@ -240,15 +240,67 @@ class Inspection(Node):
             finally:
                 self.destroy_subscription(stable)
         elif state.operation == "capture":
-            image = self.image
-            if image is None or image.header.frame_id != "wrist_optical":
-                raise ValueError("Expected a stable wrist frame")
-            if image.encoding != "rgb8" or image.step < 3 * image.width:
-                raise ValueError("Expected RGB8 wrist image")
-            rows = np.frombuffer(bytes(image.data), dtype=np.uint8).reshape(image.height, image.step)
-            rgb = rows[:, :3*image.width].reshape(image.height, image.width, 3)
-            return count_marks(rgb)
+            failures = []
+            for attempt in range(3):
+                try:
+                    return self.count_image(self.image)
+                except ValueError as error:
+                    failures.append(str(error))
+                if attempt < 2:
+                    self.retry_capture(goal, deadline)
+            raise RuntimeError("Image acquisition failed after 3 attempts: " + "; ".join(failures))
         return -1
+
+    @staticmethod
+    def count_image(image: Image | None) -> int:
+        """Count a valid wrist image. Invalid transport data can be retried."""
+        if image is None or image.header.frame_id != "wrist_optical":
+            raise ValueError("Missing wrist frame or unexpected camera frame")
+        if (image.encoding != "rgb8" or image.width <= 0 or image.height <= 0
+                or image.step < 3 * image.width or len(image.data) < image.height * image.step):
+            raise ValueError("Malformed RGB8 wrist image")
+        rows = np.frombuffer(bytes(image.data), dtype=np.uint8).reshape(image.height, image.step)
+        rgb = rows[:, :3 * image.width].reshape(image.height, image.width, 3)
+        return count_marks(rgb)
+
+    def retry_capture(self, goal, deadline: float) -> None:
+        """Wait 0.5 simulation seconds, then require another stable wrist frame."""
+        clock = self.clock
+        if clock is None:
+            raise RuntimeError("No simulation clock for image retry")
+        target = clock[1] + .5
+        self.wait_for(goal, deadline, lambda: self.clock is not None and self.clock[1] >= target)
+        self.image = None
+        latest = None
+
+        def receive(msg):
+            nonlocal latest
+            latest = msg
+
+        stable = self.create_subscription(Image, "/mrp/stable_wrist", receive, 1,
+                                          callback_group=ReentrantCallbackGroup())
+        try:
+            request = self.dwell.call_async(StartDwell.Request(seconds=.5))
+            self.wait_for(goal, deadline, request.done)
+            response = request.result()
+            if not response.accepted:
+                raise RuntimeError("Simulator rejected image retry dwell")
+            earliest = response.start_ns + 500_000_000
+
+            def fresh():
+                image, clock_now = latest, self.clock
+                if image is None or clock_now is None or not self.valid_feedback(self.sample, clock_now):
+                    return False
+                stamp = image.header.stamp
+                image_ns = stamp.sec * 1_000_000_000 + stamp.nanosec
+                if image_ns >= earliest and 0 <= clock_now[1] - image_ns * 1e-9 <= .25:
+                    self.image = image
+                    return True
+                return False
+
+            self.wait_for(goal, deadline, fresh)
+        finally:
+            self.destroy_subscription(stable)
 
     def execute(self, goal):
         state = self.task.start

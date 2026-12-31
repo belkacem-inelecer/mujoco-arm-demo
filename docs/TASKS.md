@@ -62,9 +62,13 @@ first from `workspaces/moveit/` with `pixi install --locked` and
 | Result marks | Detected count, or -1 if capture has not completed |
 | Result message | Completion text or the failed state, diagnostic and hold confirmation |
 
-PASS and REVIEW reuse the existing mark counter and configured expected
-count. REVIEW can be successful task execution. Inspection policies follow
-in #26. State timeouts use monotonic wall time, so pausing the
+PASS requires exactly the configured eight marks. A valid frame with a missing
+or extra mark returns REVIEW and still follows the configured retreat state.
+Image acquisition retries twice after the first attempt. Each retry waits at
+least 0.5 simulation seconds and requires a fresh stable wrist frame. If all
+three frames are invalid, the action returns FAILED with marks -1, includes
+the acquisition errors in its result message, and attempts a safe hold. A
+failed hold latches the task server until operator restart. State timeouts use monotonic wall time, so pausing the
 simulation still produces a bounded failure.
 
 Both planner commands use the shared trajectory action. Movement feedback
