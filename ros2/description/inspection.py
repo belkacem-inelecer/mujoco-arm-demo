@@ -16,6 +16,7 @@ from action_msgs.msg import GoalStatus
 from action_msgs.srv import CancelGoal
 from control_msgs.action import FollowJointTrajectory
 from mrp_interfaces.action import Inspect
+from mrp_interfaces.srv import StartDwell
 from rclpy.action import ActionServer, CancelResponse, GoalResponse
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
@@ -51,6 +52,7 @@ class Inspection(Node):
         group = ReentrantCallbackGroup()
         self.create_subscription(JointState, "/joint_states", self.observe, 1, callback_group=group)
         self.create_subscription(Clock, "/clock", self.observe_clock, 1, callback_group=group)
+        self.dwell = self.create_client(StartDwell, "/mrp/start_dwell", callback_group=group)
         self.stop_motion = self.create_client(
             CancelGoal, "/trajectory/follow_joint_trajectory/_action/cancel_goal", callback_group=group)
         self.motion_result = self.create_client(
@@ -204,28 +206,48 @@ class Inspection(Node):
         elif state.operation == "move":
             self.move(goal, state, deadline)
         elif state.operation == "wait":
-            clock = self.clock
-            if clock is None:
-                raise RuntimeError("No simulation clock")
-            start = clock[1]
-            self.wait_for(goal, deadline, lambda: self.initialized()
-                          and self.clock is not None and self.clock[1] - start >= state.seconds)
-        elif state.operation == "capture":
             self.image = None
-            subscription = self.create_subscription(
-                Image, f"/{self.settings.task.camera_frame}/image_raw", lambda msg: setattr(self, "image", msg), 1,
+            latest = None
+
+            def receive(msg):
+                nonlocal latest
+                latest = msg
+
+            stable = self.create_subscription(
+                Image, "/mrp/stable_wrist", receive, 1,
                 callback_group=ReentrantCallbackGroup())
             try:
-                self.wait_for(goal, deadline, lambda: self.image is not None)
-                image = self.image
-                assert image is not None
-                if image.encoding != "rgb8" or image.step < 3 * image.width:
-                    raise ValueError("Expected RGB8 wrist image")
-                rows = np.frombuffer(bytes(image.data), dtype=np.uint8).reshape(image.height, image.step)
-                rgb = rows[:, :3*image.width].reshape(image.height, image.width, 3)
-                return count_marks(rgb)
+                self.wait_for(goal, deadline, self.dwell.service_is_ready)
+                request = self.dwell.call_async(StartDwell.Request(seconds=float(state.seconds)))
+                self.wait_for(goal, deadline, request.done)
+                response = request.result()
+                if not response.accepted:
+                    raise RuntimeError("Simulator rejected settling duration")
+                earliest = response.start_ns + round(state.seconds * 1e9)
+
+                def fresh():
+                    image, clock = latest, self.clock
+                    if image is None or clock is None or not self.valid_feedback(self.sample, clock):
+                        return False
+                    stamp = image.header.stamp
+                    ns = stamp.sec * 1_000_000_000 + stamp.nanosec
+                    if ns >= earliest and 0 <= clock[1] - ns * 1e-9 <= .25:
+                        self.image = image
+                        return True
+                    return False
+
+                self.wait_for(goal, deadline, fresh)
             finally:
-                self.destroy_subscription(subscription)
+                self.destroy_subscription(stable)
+        elif state.operation == "capture":
+            image = self.image
+            if image is None or image.header.frame_id != "wrist_optical":
+                raise ValueError("Expected a stable wrist frame")
+            if image.encoding != "rgb8" or image.step < 3 * image.width:
+                raise ValueError("Expected RGB8 wrist image")
+            rows = np.frombuffer(bytes(image.data), dtype=np.uint8).reshape(image.height, image.step)
+            rgb = rows[:, :3*image.width].reshape(image.height, image.width, 3)
+            return count_marks(rgb)
         return -1
 
     def execute(self, goal):

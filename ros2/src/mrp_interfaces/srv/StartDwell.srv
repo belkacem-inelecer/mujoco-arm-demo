@@ -1,0 +1,4 @@
+float64 seconds
+---
+bool accepted
+int64 start_ns

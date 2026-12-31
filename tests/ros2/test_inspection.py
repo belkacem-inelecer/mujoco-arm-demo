@@ -131,7 +131,9 @@ class InspectionTests(unittest.TestCase):
         wait(lambda: "approach" in feedback or result.done())
         if result.done():
             self.fail(f"Inspection ended before cancellation: {result.result().result.message}")
-        wait(lambda: dict(zip(samples[-1].name, samples[-1].position))["joint6"] > 1.65)
+        wait(lambda: result.done() or dict(zip(samples[-1].name, samples[-1].position))["joint6"] > 1.65)
+        if result.done():
+            self.fail(f"Approach ended before cancellation: {result.result().result.message}")
         cancel = goal.cancel_goal_async()
         wait(cancel.done)
         self.assertTrue(cancel.result().goals_canceling)

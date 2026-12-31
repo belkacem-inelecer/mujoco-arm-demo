@@ -30,7 +30,7 @@ class CameraStreams:
             self.renderer.close()
             self.renderer = None
 
-    def capture(self, data, stamp):
+    def capture(self, data, stamp, stable=None, eligible=False):
         now = stamp.nanoseconds
         if now < self.next_ns:
             return
@@ -40,7 +40,8 @@ class CameraStreams:
         # Alternate IDs so RViz replaces the texture instead of layering old frames.
         self.face_id = 2 - self.face_id
         for name, publisher in self.publishers.items():
-            if not draw and publisher.get_subscription_count() == 0:
+            requested = name == "wrist" and stable is not None and stable.get_subscription_count()
+            if not draw and not requested and publisher.get_subscription_count() == 0:
                 continue
             if self.renderer is None:
                 self.renderer = mujoco.Renderer(self.model, height=480, width=640)
@@ -54,6 +55,8 @@ class CameraStreams:
             msg.step = msg.width * 3
             msg.data = array("B", rgb.tobytes())
             publisher.publish(msg)
+            if eligible and requested and stable is not None:
+                stable.publish(msg)
             if draw:
                 fovy = self.model.camera(name).fovy[0]
                 face, lines = camera_markers(name, msg.header, rgb, fovy)

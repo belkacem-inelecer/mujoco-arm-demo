@@ -56,7 +56,9 @@ class Task:
                 if operation == "move" and row["target"] not in ("home", "inspection"):
                     raise ValueError(f"Unsupported target at {name}")
                 seconds = row.get("seconds", 0.)
-                if type(seconds) not in (int, float) or not isfinite(seconds) or not 0 <= seconds < timeout:
+                if operation == "wait" and (
+                    type(seconds) not in (int, float) or not .5 <= seconds < timeout
+                ):
                     raise ValueError(f"Invalid wait at {name}")
                 states[name] = State(**row)
             return cls(data["name"], data["start"], states)
