@@ -29,7 +29,7 @@ def prepare_motion(node, folder: Path, args: list[str]) -> None:
     file = folder / "panda.srdf"
     srdf = ET.parse(file)
     names = list(description("home").positions)
-    measured = measured_positions(node)
+    measured = measured_positions(node, tuple(names))
 
     def add_state(name, values):
         state = ET.SubElement(srdf.getroot(), "group_state", name=name, group="panda_arm")

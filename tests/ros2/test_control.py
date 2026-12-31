@@ -357,8 +357,9 @@ class ControlTest(unittest.TestCase):
         self.addCleanup(rclpy.try_shutdown)
         node = rclpy.create_node("mrp_stale_probe")
         self.addCleanup(node.destroy_node)
+        required_joints = ("joint1",)
         with self.assertRaisesRegex(RuntimeError, "No joint feedback"):
-            measured_positions(node)
+            measured_positions(node, required_joints)
 
         states = node.create_publisher(JointState, "/joint_states", 1)
         clock = node.create_publisher(Clock, "/clock", 1)
@@ -368,14 +369,14 @@ class ControlTest(unittest.TestCase):
             now = Clock()
             now.clock.sec = 8
             while not stop.wait(.02):
-                states.publish(JointState(name=["joint1"], position=[0.]))
+                states.publish(JointState(name=["joint1"], position=[0.], velocity=[0.]))
                 clock.publish(now)
 
         thread = Thread(target=publish)
         thread.start()
         try:
             with self.assertRaisesRegex(RuntimeError, "Stale"):
-                measured_positions(node)
+                measured_positions(node, required_joints)
         finally:
             stop.set()
             thread.join()
