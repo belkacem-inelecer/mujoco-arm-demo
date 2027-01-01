@@ -1,23 +1,21 @@
 #include "planning_scene.hpp"
 
-#include <array>
-#include <cmath>
 #include <geometric_shapes/shapes.h>
-#include <stdexcept>
 #include <yaml-cpp/yaml.h>
 
-namespace mrp
-{
-void load_cell(planning_scene::PlanningScene& scene, const std::string& file)
-{
+#include <array>
+#include <cmath>
+#include <stdexcept>
+
+namespace mrp {
+void load_cell(planning_scene::PlanningScene& scene, const std::string& file) {
   const auto cell = YAML::LoadFile(file);
   const auto shapes_in_cell = cell["shapes"];
-  if (cell["frame"].as<std::string>() != scene.getPlanningFrame() ||
-      !shapes_in_cell.IsSequence() || !shapes_in_cell.size())
+  if (cell["frame"].as<std::string>() != scene.getPlanningFrame() || !shapes_in_cell.IsSequence() ||
+      !shapes_in_cell.size())
     throw std::runtime_error("Expected static geometry in the planning frame");
 
-  for (const auto& item : shapes_in_cell)
-  {
+  for (const auto& item : shapes_in_cell) {
     const auto kind = item["kind"].as<std::string>();
     const auto scale = item["scale"].as<std::array<double, 3>>();
     const auto p = item["position"].as<std::array<double, 3>>();
@@ -38,8 +36,8 @@ void load_cell(planning_scene::PlanningScene& scene, const std::string& file)
     else
       throw std::runtime_error("Invalid workcell primitive " + kind);
 
-    scene.getWorldNonConst()->addToObject(
-        "workcell", shape, Eigen::Translation3d(position) * rotation.normalized());
+    scene.getWorldNonConst()->addToObject("workcell", shape,
+                                          Eigen::Translation3d(position) * rotation.normalized());
   }
 }
-}
+}  // namespace mrp

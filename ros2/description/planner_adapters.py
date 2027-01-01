@@ -1,11 +1,12 @@
 """Run the Mathematical and MoveIt planner commands behind one interface."""
-from abc import ABC, abstractmethod
-from contextlib import suppress
+
 import os
-from pathlib import Path
 import signal
 import subprocess
 import sys
+from abc import ABC, abstractmethod
+from contextlib import suppress
+from pathlib import Path
 from tempfile import TemporaryFile
 from typing import TextIO
 
@@ -14,7 +15,8 @@ class PlannerAdapter(ABC):
     """Own one planner process from start through result or cancellation."""
 
     def __init__(self) -> None:
-        self._process: subprocess.Popen[str] | None = None
+        """Initialize process and captured-output handles."""
+        self._process: subprocess.Popen[bytes] | None = None
         self._output: TextIO | None = None
 
     @abstractmethod
@@ -27,7 +29,11 @@ class PlannerAdapter(ABC):
         self._output = TemporaryFile(mode="w+")
         try:
             self._process = subprocess.Popen(
-                command, cwd=cwd, stdout=self._output, stderr=subprocess.STDOUT, start_new_session=True
+                command,
+                cwd=cwd,
+                stdout=self._output,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
             )
         except OSError:
             self._close_output()
@@ -79,23 +85,36 @@ class MathematicalPlannerAdapter(PlannerAdapter):
     """Launch a measured-start move through the Mathematical planner."""
 
     def __init__(self, root: Path, config_path: Path) -> None:
+        """Configure the mathematical planner's checkout and resolved settings."""
         super().__init__()
         self.root = root
         self.config_path = config_path
 
     def command(self, target: str) -> tuple[list[str], Path]:
-        return ([sys.executable, "-m", "workspaces.mathematical.execute",
-                 "--config", str(self.config_path), target], self.root)
+        """Build the Python command for one named inspection target."""
+        return (
+            [
+                sys.executable,
+                "-m",
+                "workspaces.mathematical.execute",
+                "--config",
+                str(self.config_path),
+                target,
+            ],
+            self.root,
+        )
 
 
 class MoveItPlannerAdapter(PlannerAdapter):
     """Launch a collision-checked move through the MoveIt planner."""
 
     def __init__(self, root: Path) -> None:
+        """Configure the MoveIt planner's workspace root."""
         super().__init__()
         self.root = root
 
     def command(self, target: str) -> tuple[list[str], Path]:
+        """Build the MoveIt command for one named inspection target."""
         return (["bash", "plan.sh", "--execute", target], self.root / "workspaces/moveit")
 
 

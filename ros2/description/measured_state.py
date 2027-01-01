@@ -1,9 +1,9 @@
 """Validate measured joint feedback against the MuJoCo simulation clock."""
-from math import isfinite
+
 from collections.abc import Iterable
+from math import isfinite
 
 from sensor_msgs.msg import JointState
-
 
 MAX_FEEDBACK_AGE_SECONDS = 0.25
 
@@ -50,5 +50,8 @@ def validate_joint_state(
         raise ValueError("Joint feedback timestamp is in the future")
     if age > MAX_FEEDBACK_AGE_SECONDS:
         raise ValueError("Joint feedback is stale")
-    return {name: position for name, position in zip(names, positions, strict=True)
-            if name in required_set}
+    return {
+        name: position
+        for name, position in zip(names, positions, strict=True)
+        if name in required_set
+    }

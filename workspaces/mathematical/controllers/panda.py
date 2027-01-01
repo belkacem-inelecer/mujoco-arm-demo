@@ -1,4 +1,5 @@
 """Configurable inspection cycle with smooth approach, dwell and retreat."""
+
 from shared.configuration import DEFAULT
 from shared.models.adapter import load_robot
 
@@ -14,8 +15,8 @@ def control(data, settings=DEFAULT.controller, axes=None):
     if axes is None:
         axes = load_robot(DEFAULT.robot.name).bind(data.model)
     phase = data.time % settings.period
-    u = min(1., phase / settings.travel, (settings.period - phase) / settings.travel)
-    blend = u**3 * (10 - 15*u + 6*u*u)
+    u = min(1.0, phase / settings.travel, (settings.period - phase) / settings.travel)
+    blend = u**3 * (10 - 15 * u + 6 * u * u)
     home = data.model.key("home").ctrl
     for index, offset in settings.joint_offsets():
         aid = axes[index - 1].actuator

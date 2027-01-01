@@ -1,7 +1,8 @@
 """Validate a ROS sample set using the compiled MuJoCo workcell."""
-from itertools import combinations
+
 import json
 import sys
+from itertools import combinations
 from xml.etree import ElementTree as ET
 
 import mujoco as mj
@@ -19,8 +20,10 @@ CAMERAS = {"wrist", "front"}
 
 def excluded_pairs(model, bodies):
     """Expand MuJoCo exclusions, welded bodies and the non-world parent filter."""
-    explicit = {tuple(sorted((model.geom_bodyid[g], model.geom_bodyid[h])))
-                for g, h in zip(model.pair_geom1, model.pair_geom2)}
+    explicit = {
+        tuple(sorted((model.geom_bodyid[g], model.geom_bodyid[h])))
+        for g, h in zip(model.pair_geom1, model.pair_geom2, strict=True)
+    }
     filtered = not (model.opt.disableflags & mj.mjtDisableBit.mjDSBL_FILTERPARENT)
     excluded = set()
     for a, b in combinations(bodies, 2):
@@ -29,10 +32,15 @@ def excluded_pairs(model, bodies):
             continue
         left, right = model.body_weldid[[i, j]]
         parent = model.body_weldid[model.body_parentid[right]]
-        masks_match = ((model.body_contype[i] & model.body_conaffinity[j])
-                       or (model.body_contype[j] & model.body_conaffinity[i]))
-        if (not masks_match or (int(i) << 16 | int(j)) in model.exclude_signature or left == right
-                or (filtered and left != 0 and left == parent)):
+        masks_match = (model.body_contype[i] & model.body_conaffinity[j]) or (
+            model.body_contype[j] & model.body_conaffinity[i]
+        )
+        if (
+            not masks_match
+            or (int(i) << 16 | int(j)) in model.exclude_signature
+            or left == right
+            or (filtered and left != 0 and left == parent)
+        ):
             excluded.add(tuple(sorted((a, b))))
     return excluded
 
@@ -52,20 +60,29 @@ def check_structure(model, urdf, srdf):
         if limits is None:
             raise ValueError(f"Missing limits for {joint.attrib['name']}")
         limit = limits.attrib
-        np.testing.assert_allclose([float(limit[k]) for k in ("lower", "upper")],
-                                   axis.range, atol=1e-9, rtol=0, err_msg=f"{name} limits")
+        np.testing.assert_allclose(
+            [float(limit[k]) for k in ("lower", "upper")],
+            axis.range,
+            atol=1e-9,
+            rtol=0,
+            err_msg=f"{name} limits",
+        )
         for field, attr, expected in (("axis", "xyz", axis.axis), ("origin", "xyz", body.pos)):
             element = joint.find(field)
             if element is None:
                 raise ValueError(f"Missing {field} for {name}")
             actual = [float(x) for x in element.attrib[attr].split()]
-            np.testing.assert_allclose(actual, expected, atol=1e-9, rtol=0, err_msg=f"{name} {field}")
+            np.testing.assert_allclose(
+                actual, expected, atol=1e-9, rtol=0, err_msg=f"{name} {field}"
+            )
     bodies = {model.body(i).name for i in range(1, model.nbody)} - {"nest"}
     expected = bodies | CAMERAS | {f"{camera}_optical" for camera in CAMERAS}
     if {link.attrib["name"] for link in robot.findall("link")} != expected:
         raise ValueError("Robot frame mismatch")
-    contacts = {tuple(sorted((pair.attrib["link1"], pair.attrib["link2"])))
-                for pair in ET.fromstring(srdf).findall("disable_collisions")}
+    contacts = {
+        tuple(sorted((pair.attrib["link1"], pair.attrib["link2"])))
+        for pair in ET.fromstring(srdf).findall("disable_collisions")
+    }
     difference = contacts ^ excluded_pairs(model, bodies)
     if difference:
         raise ValueError(f"Allowed contact mismatch: {sorted(difference)}")
@@ -105,8 +122,10 @@ def compare(urdf, srdf, states):
             if not (mm <= MAX_MM and deg <= MAX_DEG):
                 raise ValueError(f"{label}/{name}: {mm:.6f} mm, {deg:.6f} deg")
             errors.append((mm, deg))
-        print(f"{label}: maxima {max(x for x, _ in errors):.6f} mm, "
-              f"{max(y for _, y in errors):.6f} deg")
+        print(
+            f"{label}: maxima {max(x for x, _ in errors):.6f} mm, "
+            f"{max(y for _, y in errors):.6f} deg"
+        )
 
 
 if __name__ == "__main__":

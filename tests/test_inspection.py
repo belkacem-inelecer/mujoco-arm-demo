@@ -1,11 +1,11 @@
 """Regression checks for the standalone Panda inspection command."""
+
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
-
+from pathlib import Path
 
 MAIN = Path(__file__).resolve().parents[1] / "main.py"
 

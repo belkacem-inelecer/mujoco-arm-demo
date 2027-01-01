@@ -1,8 +1,9 @@
 """Verify startup settings through the standalone inspection command."""
-from pathlib import Path
+
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 import yaml
 
@@ -22,11 +23,12 @@ class ConfigurationTests(unittest.TestCase):
         (self.directory / "fixture.yaml").write_text(
             "scene: {marks: 6}\ntask: {expected_marks: 6}\ncontroller: {period: 9}\n"
         )
-        result = self.launch("--config", "fixture.yaml", "--missing-mark",
-                             "--set", "task.expected_marks=5")
+        result = self.launch(
+            "--config", "fixture.yaml", "--missing-mark", "--set", "task.expected_marks=5"
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), "5/5 marks PASS")
-        record, = self.directory.glob("runs/*/config.yaml")
+        (record,) = self.directory.glob("runs/*/config.yaml")
         saved = yaml.safe_load(record.read_text())
         self.assertEqual(saved["controller"]["period"], 9)
         self.assertEqual(saved["task"]["dwell"], 3.5)
@@ -38,10 +40,19 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(len(list(self.directory.glob("runs/*/config.yaml"))), 2)
 
     def test_invalid_settings_stop_before_run(self) -> None:
-        for option in ("robot.angle_unit=deg", "robot.name=unknown", "controller.time_unit=ms",
-                       "task.camera_frame=front", "controller.joint4_offset=5",
-                       "controller.travel=0", "controller.period=6", "task.dwell=.nan",
-                       "scene.marks=true", "task.expected_marks=-1", "task.typo=8"):
+        for option in (
+            "robot.angle_unit=deg",
+            "robot.name=unknown",
+            "controller.time_unit=ms",
+            "task.camera_frame=front",
+            "controller.joint4_offset=5",
+            "controller.travel=0",
+            "controller.period=6",
+            "task.dwell=.nan",
+            "scene.marks=true",
+            "task.expected_marks=-1",
+            "task.typo=8",
+        ):
             with self.subTest(option=option):
                 result = self.launch("--set", option)
                 self.assertEqual(result.returncode, 2, result.stderr)
@@ -51,6 +62,7 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_run_settings_are_fixed_until_restart(self) -> None:
         from dataclasses import FrozenInstanceError
+
         from shared.configuration import resolve
 
         config = self.directory / "trial.yaml"
@@ -58,7 +70,7 @@ class ConfigurationTests(unittest.TestCase):
         active = resolve(config, [], False)
         config.write_text("controller: {period: 10}")
         with self.assertRaises(FrozenInstanceError):
-            setattr(active.controller, "period", 11)
+            active.controller.period = 11  # type: ignore[misc]  # frozen dataclass rejects mutation
         self.assertEqual(active.controller.period, 9)
         self.assertEqual(resolve(config, [], False).controller.period, 10)
 

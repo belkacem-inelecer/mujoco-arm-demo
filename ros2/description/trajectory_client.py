@@ -1,6 +1,7 @@
 """ROS 2 transport shared by both planning workspaces."""
-from collections.abc import Sequence
+
 import time
+from collections.abc import Sequence
 
 import rclpy
 from action_msgs.msg import GoalStatus
@@ -26,18 +27,19 @@ def measured_positions(node: Node, required_joints: Sequence[str]) -> dict[str, 
 
         positions = measured_positions(node, tuple(planner.names))
     """
-    deadline = time.monotonic() + 5.
+    deadline = time.monotonic() + 5.0
     received_state = False
     received_clock = False
     validation_error = None
     while time.monotonic() < deadline:
         received, state = wait_for_message(
-            JointState, node, "/joint_states", time_to_wait=min(1., deadline - time.monotonic()))
+            JointState, node, "/joint_states", time_to_wait=min(1.0, deadline - time.monotonic())
+        )
         if not received:
             continue
         received_state = True
-        remaining = max(0., deadline - time.monotonic())
-        received, now = wait_for_message(Clock, node, "/clock", time_to_wait=min(1., remaining))
+        remaining = max(0.0, deadline - time.monotonic())
+        received, now = wait_for_message(Clock, node, "/clock", time_to_wait=min(1.0, remaining))
         if not received:
             continue
         received_clock = True
@@ -61,15 +63,15 @@ def dispatch(node, request: Follow.Goal) -> None:
     duration = stamp.sec + stamp.nanosec * 1e-9
 
     def feedback(message):
-        error = max(map(abs, message.feedback.error.positions), default=0.)
-        node.get_logger().info(f"Max tracking error {error:.5f} rad", throttle_duration_sec=1.)
+        error = max(map(abs, message.feedback.error.positions), default=0.0)
+        node.get_logger().info(f"Max tracking error {error:.5f} rad", throttle_duration_sec=1.0)
 
     client = ActionClient(node, Follow, "/trajectory/follow_joint_trajectory")
     try:
-        if not client.wait_for_server(timeout_sec=10.):
+        if not client.wait_for_server(timeout_sec=10.0):
             raise RuntimeError("Trajectory action unavailable")
         sent = client.send_goal_async(request, feedback_callback=feedback)
-        rclpy.spin_until_future_complete(node, sent, timeout_sec=5.)
+        rclpy.spin_until_future_complete(node, sent, timeout_sec=5.0)
         if not sent.done():
             raise RuntimeError("No goal response. Execution state unknown")
         handle = sent.result()
@@ -79,7 +81,7 @@ def dispatch(node, request: Follow.Goal) -> None:
         rclpy.spin_until_future_complete(node, result, timeout_sec=30 + duration * 5)
         if not result.done():
             cancel = handle.cancel_goal_async()
-            rclpy.spin_until_future_complete(node, cancel, timeout_sec=6.)
+            rclpy.spin_until_future_complete(node, cancel, timeout_sec=6.0)
             raise RuntimeError("Motion timed out. Check the controller before retrying")
         response = result.result()
         if response.status != GoalStatus.STATUS_SUCCEEDED or response.result.error_code != 0:

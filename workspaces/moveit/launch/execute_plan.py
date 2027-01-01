@@ -1,21 +1,22 @@
 """Plan from live arm feedback and dispatch only a complete, validated path."""
+
 import argparse
-from pathlib import Path
 import sys
+from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import mujoco as mj
 import numpy as np
 import rclpy
 from control_msgs.action import FollowJointTrajectory as Follow
+from description.display import description
+from preview_plan import prepare
 from rclpy.duration import Duration
 from trajectory_msgs.msg import JointTrajectoryPoint
 
-from preview_plan import prepare
-from description.display import description
+from ros2.description.trajectory_client import dispatch, measured_positions
 from shared.models.panda import initialize
 from shared.scenes.cell import build
-from ros2.description.trajectory_client import dispatch, measured_positions
 
 
 def prepare_motion(node, folder: Path, args: list[str]) -> None:
@@ -63,8 +64,11 @@ def execute(node, folder: Path) -> None:
         mj.mj_forward(model, data)
         if data.ncon:
             raise ValueError(f"MuJoCo contact at planned sample {i}")
-        request.trajectory.points.append(JointTrajectoryPoint(
-            positions=q.tolist(), time_from_start=Duration(nanoseconds=i * 20_000_000).to_msg()))
+        request.trajectory.points.append(
+            JointTrajectoryPoint(
+                positions=q.tolist(), time_from_start=Duration(nanoseconds=i * 20_000_000).to_msg()
+            )
+        )
     dispatch(node, request)
 
 

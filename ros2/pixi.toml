@@ -34,9 +34,14 @@ ros-jazzy-ros2controlcli = ">=4.49.0,<5"
 ros-jazzy-joint-trajectory-controller = ">=4.43.0,<5"
 ros-jazzy-ros2action = ">=0.32.13,<0.33"
 ros-jazzy-rosidl-default-generators = ">=1.6.1,<2"
+ros-jazzy-ament-lint-auto = "*"
+ros-jazzy-ament-cmake-lint-cmake = "*"
+ros-jazzy-ament-cmake-xmllint = "*"
 
 [tasks]
-build = "colcon build --base-paths src ../tests/ros2/mrp_smoke --packages-select mrp_smoke mrp_control mrp_interfaces"
+build = "colcon build --base-paths src ../tests/ros2/mrp_smoke --packages-select mrp_smoke mrp_control mrp_interfaces --cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+test = { cmd = "bash -c 'source install/setup.bash && colcon test --base-paths src ../tests/ros2/mrp_smoke --packages-select mrp_smoke mrp_control mrp_interfaces && colcon test-result --verbose'", depends-on = ["build"] }
+test-installed = "bash -c 'source install/setup.bash && colcon test --base-paths src ../tests/ros2/mrp_smoke --packages-select mrp_smoke mrp_control mrp_interfaces && colcon test-result --verbose'"
 smoke = { cmd = "bash ../tests/ros2/run-smoke.sh", depends-on = ["build"] }
 test-description = { cmd = "bash -c 'source install/setup.bash && python -m unittest discover -s ../tests/ros2'", env = { ROS_AUTOMATIC_DISCOVERY_RANGE = "LOCALHOST", ROS_DOMAIN_ID = "69" } }
 display = { cmd = "python description/display.py", env = { ROS_AUTOMATIC_DISCOVERY_RANGE = "LOCALHOST", ROS_DOMAIN_ID = "68" } }

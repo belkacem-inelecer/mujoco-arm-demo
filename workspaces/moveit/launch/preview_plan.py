@@ -1,9 +1,10 @@
 """Expand the same robot descriptions used by the Jazzy simulation."""
-from contextlib import ExitStack
+
 import json
-from pathlib import Path
 import sys
 import time
+from contextlib import ExitStack
+from pathlib import Path
 
 import rclpy
 from rclpy.qos import DurabilityPolicy, QoSProfile
@@ -13,12 +14,14 @@ from visualization_msgs.msg import Marker, MarkerArray
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "ros2"))
-from description.display import description, running, state_publisher
-from shared.scenes.cell import build
-from shared.scenes.collision import obstacles
+from description.display import description, running, state_publisher  # noqa: E402
+
+from shared.scenes.cell import build  # noqa: E402
+from shared.scenes.collision import obstacles  # noqa: E402
 
 
 def prepare(folder: Path, start: str, goal: str) -> None:
+    """Write validated Panda descriptions and static collision geometry."""
     try:
         model = description(start)
         description(goal)
@@ -52,7 +55,7 @@ def display(folder: Path) -> None:
     """Repeat the geometric waypoints at a display-only cadence."""
     lines = (folder / "path.txt").read_text().splitlines()
     names = lines[0].split() + ["finger_joint1", "finger_joint2"]
-    path = [[*map(float, row.split()), .04, .04] for row in lines[1:]]
+    path = [[*map(float, row.split()), 0.04, 0.04] for row in lines[1:]]
     config = Path(__file__).resolve().parents[1] / "config/plan.rviz"
     with ExitStack() as stack:
         rclpy.init(args=[])
@@ -70,7 +73,7 @@ def display(folder: Path) -> None:
             if rsp.poll() is not None:
                 raise RuntimeError("Robot state publisher exited")
             elapsed = (time.monotonic() - start) % 6
-            progress = min(1., max(0., (elapsed - 1) / 4))
+            progress = min(1.0, max(0.0, (elapsed - 1) / 4))
             point = path[round(progress * (len(path) - 1))]
             msg = JointState(name=names, position=point)
             msg.header.stamp = node.get_clock().now().to_msg()

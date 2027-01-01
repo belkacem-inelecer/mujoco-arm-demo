@@ -1,4 +1,5 @@
 """Validated inspection transitions shared by both planners."""
+
 from dataclasses import dataclass
 from math import isfinite
 from pathlib import Path
@@ -8,20 +9,26 @@ from shared.configuration import read_yaml
 
 def valid_dwell(seconds: object) -> bool:
     """Accept simulation seconds that fit the service's nanosecond range."""
-    return isinstance(seconds, (float, int)) and not isinstance(seconds, bool) and .5 <= seconds < 1e9
+    return (
+        isinstance(seconds, (float, int)) and not isinstance(seconds, bool) and 0.5 <= seconds < 1e9
+    )
 
 
 @dataclass(frozen=True)
 class State:
+    """Describe one inspection operation, its timeout, and its next state."""
+
     operation: str
     timeout: float
     next: str
     target: str = ""
-    seconds: float = 0.
+    seconds: float = 0.0
 
 
 @dataclass(frozen=True)
 class Task:
+    """Represent a validated ordered inspection state machine."""
+
     name: str
     start: str
     states: dict[str, State]
@@ -60,10 +67,8 @@ class Task:
                     raise ValueError(f"Invalid timeout at {name}")
                 if operation == "move" and row["target"] not in ("home", "inspection"):
                     raise ValueError(f"Unsupported target at {name}")
-                seconds = row.get("seconds", 0.)
-                if operation == "wait" and (
-                    not valid_dwell(seconds) or seconds >= timeout
-                ):
+                seconds = row.get("seconds", 0.0)
+                if operation == "wait" and (not valid_dwell(seconds) or seconds >= timeout):
                     raise ValueError(f"Invalid wait at {name}")
                 states[name] = State(**row)
             return cls(data["name"], data["start"], states)

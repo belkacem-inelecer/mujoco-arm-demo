@@ -1,4 +1,5 @@
 """Evaluate inspection readiness at the physics rate in simulation time."""
+
 from math import cos, radians
 
 import mujoco as mj
@@ -8,7 +9,10 @@ from shared.configuration import Controller
 
 
 class Stability:
+    """Track continuous stationary dwell at the wrist camera in simulation time."""
+
     def __init__(self, model: mj.MjModel, controller: Controller):
+        """Capture the target wrist pose and physics-tick period."""
         reference = mj.MjData(model)
         mj.mj_resetDataKeyframe(model, reference, model.key("home").id)
         for index, offset in controller.joint_offsets():
@@ -44,9 +48,13 @@ class Stability:
         distance = np.linalg.norm(camera.xpos - self.position)
         trace = np.trace(self.rotation.T @ camera.xmat.reshape(3, 3))
         # Allow roundoff at the inclusive pose limits.
-        if not (ready and not contact and distance <= .002 + 1e-15
-                and trace >= 1 + 2 * cos(radians(1)) - 1e-14
-                and np.max(np.abs(data.qvel[self.axes])) <= .01):
+        if not (
+            ready
+            and not contact
+            and distance <= 0.002 + 1e-15
+            and trace >= 1 + 2 * cos(radians(1)) - 1e-14
+            and np.max(np.abs(data.qvel[self.axes])) <= 0.01
+        ):
             self.since = None
             return False
         if self.since is None:

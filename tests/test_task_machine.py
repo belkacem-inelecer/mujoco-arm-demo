@@ -1,7 +1,8 @@
 """Task transition and configuration behavior, independent of ROS."""
+
+import unittest
 from copy import deepcopy
 from pathlib import Path
-import unittest
 from tempfile import TemporaryDirectory
 
 import yaml
@@ -19,8 +20,9 @@ class TaskTests(unittest.TestCase):
         while state != "done":
             seen.append(state)
             state = task.advance(state)
-        self.assertEqual(seen, ["initialization", "home", "approach", "settling",
-                                "inspection", "retreat"])
+        self.assertEqual(
+            seen, ["initialization", "home", "approach", "settling", "inspection", "retreat"]
+        )
         with self.assertRaises(ValueError):
             task.advance("done")
 
@@ -32,10 +34,9 @@ class TaskTests(unittest.TestCase):
             with self.subTest(name=name, value=value), self.assertRaises(ValueError):
                 Task.parse(bad)
 
-
     def test_minimum_dwell(self):
         data = yaml.safe_load((ROOT / "config/inspection.yaml").read_text())
-        data["states"]["settling"]["seconds"] = .49
+        data["states"]["settling"]["seconds"] = 0.49
         with self.assertRaises(ValueError):
             Task.parse(data)
 

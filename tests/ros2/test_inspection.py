@@ -1,33 +1,33 @@
 """Run the YAML inspection action against the real controller and simulation."""
-from pathlib import Path
+
 import os
 import signal
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
 import time
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import rclpy
+import yaml
 from action_msgs.msg import GoalStatus
 from rclpy.action import ActionClient
 from sensor_msgs.msg import Image, JointState
-import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-MODES = [mode for mode in ("mathematical", "moveit")
-         if (ROOT / f"workspaces/{mode}").is_dir()]
+MODES = [mode for mode in ("mathematical", "moveit") if (ROOT / f"workspaces/{mode}").is_dir()]
 DEFAULT_MODE = MODES[0]
 for path in (ROOT / "ros2/install/mrp_interfaces/lib").glob("python*/site-packages"):
     sys.path.insert(0, str(path))
-from mrp_interfaces.action import Inspect
+from mrp_interfaces.action import Inspect  # noqa: E402
 
 
 def wait_for_goal_channel(client, wait):
     """Confirm two-way DDS discovery before submitting a motion-producing goal."""
     wait(client.server_is_ready)
     probe = None
-    last_send = 0.
+    last_send = 0.0
 
     def acknowledged():
         nonlocal probe, last_send
@@ -54,14 +54,18 @@ class InspectionTests(unittest.TestCase):
                 config["states"][name].update(values)
         path = Path(tmp.name) / "task.yaml"
         path.write_text(yaml.safe_dump(config))
-        command = ["ros2", "launch", str(ROOT / "ros2/simulation.launch.py"),
-                   "task:=true", f"task_config:={path}"]
+        command = [
+            "ros2",
+            "launch",
+            str(ROOT / "ros2/simulation.launch.py"),
+            "task:=true",
+            f"task_config:={path}",
+        ]
         if delayed_frames is not None or settings is not None:
             settings_path = Path(tmp.name) / "simulation.yaml"
             values = settings or {}
             if delayed_frames is not None:
-                values = {"controller": {"travel": 5.0, "period": 12.0},
-                          "task": {"dwell": 5.5}}
+                values = {"controller": {"travel": 5.0, "period": 12.0}, "task": {"dwell": 5.5}}
             settings_path.write_text(yaml.safe_dump(values))
             command.append(f"config:={settings_path}")
         process = subprocess.Popen(
@@ -77,6 +81,7 @@ class InspectionTests(unittest.TestCase):
                 except subprocess.TimeoutExpired:
                     os.killpg(process.pid, signal.SIGKILL)
                     process.wait(timeout=5)
+
         self.addCleanup(stop)
         rclpy.init()
         self.addCleanup(rclpy.try_shutdown)
@@ -94,7 +99,8 @@ class InspectionTests(unittest.TestCase):
             while not condition():
                 self.assertIsNone(process.poll())
                 self.assertLess(time.monotonic(), end, "Inspection action timeout")
-                rclpy.spin_once(node, timeout_sec=.02)
+                rclpy.spin_once(node, timeout_sec=0.02)
+
         wait(lambda: client.server_is_ready() and samples and samples[-1].header.stamp.sec >= 3)
         wait_for_goal_channel(client, wait)
         return client, samples, wait
@@ -120,16 +126,24 @@ class InspectionTests(unittest.TestCase):
                 result = goal.get_result_async()
                 wait(result.done, timeout=150)
                 outcome = result.result()
-                self.assertEqual(outcome.status, GoalStatus.STATUS_SUCCEEDED, outcome.result.message)
+                self.assertEqual(
+                    outcome.status, GoalStatus.STATUS_SUCCEEDED, outcome.result.message
+                )
                 self.assertTrue(outcome.result.success)
                 self.assertIn(outcome.result.outcome, ("PASS", "REVIEW"))
                 self.assertGreaterEqual(outcome.result.marks, 0)
-                self.assertEqual(feedback, ["initialization", "home", "approach",
-                                            "settling", "inspection", "retreat"])
-                positions = dict(zip(samples[-1].name, samples[-1].position))
-                for name, expected in {"joint1": 0., "joint2": 0., "joint4": -1.57079,
-                                       "joint6": 1.57079}.items():
-                    self.assertAlmostEqual(positions[name], expected, delta=.03)
+                self.assertEqual(
+                    feedback,
+                    ["initialization", "home", "approach", "settling", "inspection", "retreat"],
+                )
+                positions = dict(zip(samples[-1].name, samples[-1].position, strict=True))
+                for name, expected in {
+                    "joint1": 0.0,
+                    "joint2": 0.0,
+                    "joint4": -1.57079,
+                    "joint6": 1.57079,
+                }.items():
+                    self.assertAlmostEqual(positions[name], expected, delta=0.03)
         self.assertFalse(self.send(client, wait, "invalid", []).accepted)
         for absent in {"mathematical", "moveit"} - set(MODES):
             self.assertFalse(self.send(client, wait, absent, []).accepted)
@@ -143,7 +157,12 @@ class InspectionTests(unittest.TestCase):
         wait(lambda: "approach" in feedback or result.done())
         if result.done():
             self.fail(f"Inspection ended before cancellation: {result.result().result.message}")
-        wait(lambda: result.done() or dict(zip(samples[-1].name, samples[-1].position))["joint6"] > 1.65)
+        wait(
+            lambda: (
+                result.done()
+                or dict(zip(samples[-1].name, samples[-1].position, strict=True))["joint6"] > 1.65
+            )
+        )
         if result.done():
             self.fail(f"Approach ended before cancellation: {result.result().result.message}")
         cancel = goal.cancel_goal_async()
@@ -154,12 +173,14 @@ class InspectionTests(unittest.TestCase):
         self.assertEqual(outcome.status, GoalStatus.STATUS_CANCELED, outcome.result.message)
         self.assertEqual(outcome.result.outcome, "CANCELLED")
         self.assertIn("hold_confirmed=True", outcome.result.message)
-        wait(lambda: all(abs(v) < .04 for v in samples[-1].velocity))
+        wait(lambda: all(abs(v) < 0.04 for v in samples[-1].velocity))
         goal = self.send(client, wait, DEFAULT_MODE, [])
         self.assertTrue(goal.accepted)
         result = goal.get_result_async()
         wait(result.done, timeout=120)
-        self.assertEqual(result.result().status, GoalStatus.STATUS_SUCCEEDED, result.result().result.message)
+        self.assertEqual(
+            result.result().status, GoalStatus.STATUS_SUCCEEDED, result.result().result.message
+        )
 
     @unittest.skipUnless("mathematical" in MODES, "Requires configurable mathematical travel")
     def test_delayed_capture(self):
@@ -175,12 +196,14 @@ class InspectionTests(unittest.TestCase):
         self.assertGreater(samples[-1].header.stamp.sec, 5.5)
         self.assertFalse(frames)
         wait(result.done)
-        self.assertEqual(result.result().status, GoalStatus.STATUS_SUCCEEDED, result.result().result.message)
+        self.assertEqual(
+            result.result().status, GoalStatus.STATUS_SUCCEEDED, result.result().result.message
+        )
         self.assertTrue(frames)
         self.assertEqual(result.result().result.marks, 8)
 
     def test_timeout(self):
-        client, _, wait = self.start({"approach": {"timeout": .05}})
+        client, _, wait = self.start({"approach": {"timeout": 0.05}})
         goal = self.send(client, wait, DEFAULT_MODE, [])
         result = goal.get_result_async()
         wait(result.done)
@@ -229,8 +252,9 @@ class HoldingFailureTests(unittest.TestCase):
             timestamp.clock.nanosec = int((now % 1) * 1e9)
             clock.publish(timestamp)
             names = [f"joint{i}" for i in range(1, 8)]
-            msg = JointState(name=names, position=[0., 0., 0., -1.57, 0., 1.57, -.78],
-                             velocity=[0.]*7)
+            msg = JointState(
+                name=names, position=[0.0, 0.0, 0.0, -1.57, 0.0, 1.57, -0.78], velocity=[0.0] * 7
+            )
             msg.header.stamp = timestamp.clock
             if broken and failure == "malformed":
                 msg.name = ["other"] * 7
@@ -240,17 +264,21 @@ class HoldingFailureTests(unittest.TestCase):
             states.publish(msg)
 
         def cancel(_request, response):
-            response.return_code = (cancel_type.Response.ERROR_REJECTED
-                                    if failure == "rejected" else cancel_type.Response.ERROR_NONE)
+            response.return_code = (
+                cancel_type.Response.ERROR_REJECTED
+                if failure == "rejected"
+                else cancel_type.Response.ERROR_NONE
+            )
             return response
 
-        service = node.create_service(cancel_type,
-                                      "/trajectory/follow_joint_trajectory/_action/cancel_goal",
-                                      cancel)
-        timer = node.create_timer(.02, publish)
+        service = node.create_service(
+            cancel_type, "/trajectory/follow_joint_trajectory/_action/cancel_goal", cancel
+        )
+        timer = node.create_timer(0.02, publish)
         process = subprocess.Popen(
             [sys.executable, "-m", "description.inspection"],
-            cwd=ROOT / "ros2", start_new_session=True,
+            cwd=ROOT / "ros2",
+            start_new_session=True,
         )
 
         def wait(condition, timeout=15):
@@ -258,7 +286,8 @@ class HoldingFailureTests(unittest.TestCase):
             while not condition():
                 self.assertIsNone(process.poll())
                 self.assertLess(time.monotonic(), end)
-                rclpy.spin_once(node, timeout_sec=.02)
+                rclpy.spin_once(node, timeout_sec=0.02)
+
         try:
             wait_for_goal_channel(client, wait)
             feedback: list[str] = []

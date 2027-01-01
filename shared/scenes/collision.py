@@ -1,4 +1,5 @@
 """Static MuJoCo workcell primitives in Panda base coordinates (metres)."""
+
 from typing import Literal, TypedDict
 
 import mujoco as mj
@@ -39,11 +40,15 @@ def obstacles(model: mj.MjModel) -> list[Primitive]:
         rotation = to_base @ data.geom_xmat[i].reshape(3, 3)
         quat = np.empty(4)
         mj.mju_mat2Quat(quat, rotation.ravel())
-        result.append({
-            "kind": kind,
-            "rgba": (model.mat_rgba[geom.matid[0]] if geom.matid[0] >= 0 else geom.rgba).tolist(),
-            "scale": scale.tolist(),
-            "position": (to_base @ (data.geom_xpos[i] - base.xpos)).tolist(),
-            "xyzw": quat[[1, 2, 3, 0]].tolist(),
-        })
+        result.append(
+            {
+                "kind": kind,
+                "rgba": (
+                    model.mat_rgba[geom.matid[0]] if geom.matid[0] >= 0 else geom.rgba
+                ).tolist(),
+                "scale": scale.tolist(),
+                "position": (to_base @ (data.geom_xpos[i] - base.xpos)).tolist(),
+                "xyzw": quat[[1, 2, 3, 0]].tolist(),
+            }
+        )
     return result

@@ -1,4 +1,5 @@
 """Resolve the standalone inspection settings once, before starting a run."""
+
 from dataclasses import asdict, dataclass
 from math import isfinite
 from pathlib import Path
@@ -13,12 +14,16 @@ ARM_JOINT_COUNTS = {"panda": 7}
 
 @dataclass(frozen=True)
 class Robot:
+    """Identify a supported robot and its joint angle unit."""
+
     name: str
     angle_unit: str
 
 
 @dataclass(frozen=True)
 class Controller:
+    """Store inspection timing and joint offset settings in SI units."""
+
     time_unit: str
     travel: float
     period: float
@@ -27,17 +32,22 @@ class Controller:
     joint6_offset: float
 
     def joint_offsets(self) -> tuple[tuple[int, float], ...]:
+        """Return configured joint-index and angular-offset pairs."""
         return ((2, self.joint2_offset), (4, self.joint4_offset), (6, self.joint6_offset))
 
 
 @dataclass(frozen=True)
 class Scene:
+    """Describe the inspection marks rendered into the workcell."""
+
     marks: int
     missing_mark: bool
 
 
 @dataclass(frozen=True)
 class Task:
+    """Define camera framing and the expected inspection result."""
+
     camera_frame: str
     dwell: float
     expected_marks: int
@@ -45,6 +55,8 @@ class Task:
 
 @dataclass(frozen=True)
 class Settings:
+    """Hold the validated robot, controller, scene, and task configuration."""
+
     robot: Robot
     controller: Controller
     scene: Scene
@@ -55,6 +67,7 @@ class SettingsLoader(yaml.SafeLoader):
     """Forbid silent overwrites in a single YAML mapping."""
 
     def construct_mapping(self, node, deep=False):
+        """Construct one YAML mapping and reject repeated keys."""
         mapping = super().construct_mapping(node, deep)
         if len(mapping) != len(node.value):
             raise ValueError(f"duplicate YAML key near line {node.start_mark.line + 1}")
@@ -62,6 +75,7 @@ class SettingsLoader(yaml.SafeLoader):
 
 
 def read_yaml(path: Path) -> dict:
+    """Read a YAML mapping while rejecting duplicate keys and non-mappings."""
     document = yaml.load(path.read_text(encoding="utf-8"), Loader=SettingsLoader)
     if not isinstance(document, dict):
         raise ValueError("configuration must be a mapping")
@@ -69,6 +83,7 @@ def read_yaml(path: Path) -> dict:
 
 
 def parse(values: dict) -> Settings:
+    """Validate a complete settings mapping and return typed immutable values."""
     for section, schema in get_type_hints(Settings).items():
         group = values[section]
         for field, kind in get_type_hints(schema).items():

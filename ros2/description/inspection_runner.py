@@ -1,9 +1,10 @@
 """Coordinate inspection policy while ROS and planner adapters handle I/O."""
+
 from __future__ import annotations
 
+import time
 from pathlib import Path
 from threading import Lock
-import time
 from typing import TYPE_CHECKING
 
 from mrp_interfaces.action import Inspect
@@ -13,6 +14,7 @@ from sensor_msgs.msg import Image
 
 from shared.configuration import Settings
 from shared.tasks.machine import State, Task
+
 from .planner_adapters import PlannerAdapter, create_planner
 
 if TYPE_CHECKING:
@@ -23,6 +25,7 @@ class InspectionRunner:
     """Own task progression, planner lifecycle, evidence, and safe stopping."""
 
     def __init__(self, node: Node, task: Task, settings: Settings, config_path: Path) -> None:
+        """Bind task policy and planner selection to the action server node."""
         self.node = node
         self.task = task
         self.settings = settings
@@ -35,8 +38,11 @@ class InspectionRunner:
 
     def accept(self, request: Inspect.Goal) -> GoalResponse:
         """Accept one task goal when its mode and configuration are supported."""
-        if (self.faulted or request.task != self.task.name
-                or request.mode not in ("mathematical", "moveit")):
+        if (
+            self.faulted
+            or request.task != self.task.name
+            or request.mode not in ("mathematical", "moveit")
+        ):
             return GoalResponse.REJECT
         if request.mode == "moveit" and self.settings != self.node.default_settings():
             return GoalResponse.REJECT
@@ -49,9 +55,7 @@ class InspectionRunner:
     def move(self, goal: ServerGoalHandle, state: State, deadline: float) -> None:
         """Run one target through the adapter selected by the accepted goal."""
         if self.planner is None:
-            self.planner = create_planner(
-                goal.request.mode, self.node.root, self.config_path
-            )
+            self.planner = create_planner(goal.request.mode, self.node.root, self.config_path)
         self.planner.start(state.target)
         self.node.wait_for(goal, deadline, lambda: self.planner.poll() is not None)
         planner = self.planner
@@ -87,10 +91,10 @@ class InspectionRunner:
                         self.node.wait_for(goal, deadline, lambda: self.node.clock is not None)
                         previous_clock = self.node.clock
                     assert previous_clock is not None
-                    target = previous_clock[1] + .5
+                    target = previous_clock[1] + 0.5
                     remaining = deadline - time.monotonic()
                     attempt_deadline = time.monotonic() + remaining / (3 - attempt)
-                    self.node.acquire_frame(goal, attempt_deadline, .5)
+                    self.node.acquire_frame(goal, attempt_deadline, 0.5)
                     return self.node.count_image(self.image)
                 except (ValueError, TimeoutError, RuntimeError) as error:
                     failures.append(f"attempt {attempt + 1}: {error}")
@@ -99,9 +103,13 @@ class InspectionRunner:
                     if attempt < 2:
                         try:
                             self.node.wait_for(
-                                goal, deadline,
-                                lambda: self.node.clock is not None
-                                and target is not None and self.node.clock[1] >= target,
+                                goal,
+                                deadline,
+                                lambda target=target: (
+                                    self.node.clock is not None
+                                    and target is not None
+                                    and self.node.clock[1] >= target
+                                ),
                             )
                         except (TimeoutError, RuntimeError) as wait_error:
                             failures.append(f"retry interval: {wait_error}")
@@ -129,7 +137,9 @@ class InspectionRunner:
             self.node.check(goal, float("inf"))
             goal.succeed()
             outcome = "PASS" if marks == self.settings.task.expected_marks else "REVIEW"
-            return Inspect.Result(success=True, outcome=outcome, marks=marks, message="Task completed")
+            return Inspect.Result(
+                success=True, outcome=outcome, marks=marks, message="Task completed"
+            )
         except (Interrupted, TimeoutError, RuntimeError, ValueError, OSError) as error:
             held = self.hold()
             self.faulted = not held
@@ -141,8 +151,11 @@ class InspectionRunner:
             if marks >= 0:
                 verdict = "PASS" if marks == self.settings.task.expected_marks else "REVIEW"
                 message += f"; inspection_verdict={verdict}"
-            outcome = "CANCELLED" if isinstance(error, Interrupted) else (
-                "TIMEOUT" if isinstance(error, TimeoutError) else "FAILED")
+            outcome = (
+                "CANCELLED"
+                if isinstance(error, Interrupted)
+                else ("TIMEOUT" if isinstance(error, TimeoutError) else "FAILED")
+            )
             if isinstance(error, Interrupted) and not held:
                 outcome = "FAILED"
             if isinstance(error, Interrupted) and held and goal.is_cancel_requested:

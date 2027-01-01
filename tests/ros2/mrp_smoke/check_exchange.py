@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Send a fresh challenge and require a matching reply within a wall-time limit."""
+
 import argparse
 import sys
 import time

@@ -1,19 +1,20 @@
 """Show a static Panda pose or verify the live robot_state_publisher tree."""
+
 import argparse
-from contextlib import contextmanager, ExitStack
-from dataclasses import dataclass
-from pathlib import Path
 import subprocess
 import time
+from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass
+from pathlib import Path
 from xml.etree import ElementTree as ET
 
 import rclpy
+import xacro
 from ament_index_python.packages import get_package_prefix
 from rclpy.time import Time
-from srdfdom.srdf import SRDF
 from sensor_msgs.msg import JointState
+from srdfdom.srdf import SRDF
 from tf2_ros import Buffer, TransformListener
-import xacro
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -21,6 +22,8 @@ ROOT = HERE.parents[1]
 
 @dataclass
 class Description:
+    """Expanded Panda models and one validated named joint state."""
+
     urdf: str
     srdf: str
     positions: dict[str, float]
@@ -28,9 +31,13 @@ class Description:
 
 
 def description(state: str) -> Description:
+    """Expand the Panda models and return one validated SRDF state."""
     assets = ROOT / "external/mujoco_menagerie/franka_emika_panda/assets"
-    mappings = dict(assets=assets.as_uri(), profile=str(ROOT / "shared/models/panda.yaml"),
-                    defaults=str(ROOT / "config/defaults.yaml"))
+    mappings = dict(
+        assets=assets.as_uri(),
+        profile=str(ROOT / "shared/models/panda.yaml"),
+        defaults=str(ROOT / "config/defaults.yaml"),
+    )
 
     def expand(kind):
         return xacro.process_file(str(HERE / f"panda.{kind}.xacro"), mappings=mappings).toxml()
@@ -61,11 +68,14 @@ def description(state: str) -> Description:
         value = positions.get(joint.attrib["name"], float("nan"))
         if not float(limit["lower"]) <= value <= float(limit["upper"]):
             raise ValueError(f"Invalid state for {joint.attrib['name']}")
-    return Description(urdf, srdf, positions, {link.attrib["name"] for link in robot.findall("link")})
+    return Description(
+        urdf, srdf, positions, {link.attrib["name"] for link in robot.findall("link")}
+    )
 
 
 @contextmanager
 def running(*args):
+    """Run a child process for a context and stop it reliably on exit."""
     with subprocess.Popen(args) as process:
         try:
             yield process
@@ -78,10 +88,16 @@ def running(*args):
 
 
 def state_publisher(urdf: str, simulation=False):
+    """Start robot_state_publisher with an expanded URDF and optional sim time."""
     prefix = Path(get_package_prefix("robot_state_publisher"))
     params = ["-p", "use_sim_time:=true", "-p", "ignore_timestamp:=true"] if simulation else []
-    return running(prefix / "lib/robot_state_publisher/robot_state_publisher",
-                   "--ros-args", "-p", "robot_description:=" + urdf, *params)
+    return running(
+        prefix / "lib/robot_state_publisher/robot_state_publisher",
+        "--ros-args",
+        "-p",
+        "robot_description:=" + urdf,
+        *params,
+    )
 
 
 def display(model: Description, check: bool):
@@ -97,7 +113,9 @@ def display(model: Description, check: bool):
         listener = TransformListener(buffer, node)
         stack.callback(listener.unregister)
         rsp = stack.enter_context(state_publisher(model.urdf))
-        viewer = None if check else stack.enter_context(running("rviz2", "-d", str(HERE / "panda.rviz")))
+        viewer = (
+            None if check else stack.enter_context(running("rviz2", "-d", str(HERE / "panda.rviz")))
+        )
         positions = dict(model.positions, finger_joint1=0.04, finger_joint2=0.04)
         msg = JointState(name=list(positions), position=list(positions.values()))
         deadline = time.monotonic() + 15
@@ -112,11 +130,16 @@ def display(model: Description, check: bool):
             publisher.publish(msg)
             rclpy.spin_once(node, timeout_sec=0.05)
             if check:
-                missing = {f for f in model.frames - {"link0"}
-                           if not buffer.can_transform("link0", f, Time())}
+                missing = {
+                    f
+                    for f in model.frames - {"link0"}
+                    if not buffer.can_transform("link0", f, Time())
+                }
                 if not missing:
-                    return {f: buffer.lookup_transform("link0", f, Time()).transform
-                            for f in sorted(model.frames - {"link0"})}
+                    return {
+                        f: buffer.lookup_transform("link0", f, Time()).transform
+                        for f in sorted(model.frames - {"link0"})
+                    }
                 if time.monotonic() > deadline:
                     raise RuntimeError(f"Missing transforms: {sorted(missing)}")
             time.sleep(0.05)

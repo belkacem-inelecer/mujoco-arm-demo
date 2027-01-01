@@ -1,4 +1,5 @@
 """Absolute Panda goals with a measured start for every move."""
+
 import mujoco
 import numpy as np
 
@@ -9,7 +10,10 @@ from workspaces.mathematical.trajectories.quintic import Segment, inspection_seg
 
 
 class Planner:
+    """Generate validated, bounded joint-space plans from measured positions."""
+
     def __init__(self, settings: Settings):
+        """Build a planner from resolved settings and the bundled Panda model."""
         robot = load_robot(settings.robot.name)
         model = mujoco.MjModel.from_xml_path(str(MODEL))
         self.axes = robot.bind(model)

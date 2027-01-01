@@ -1,8 +1,9 @@
 """Check the inspection distribution without the other planner installed."""
-from pathlib import Path
+
 import shutil
 import tempfile
 import unittest
+from pathlib import Path
 
 from tests.test_inspection import run_snapshot
 

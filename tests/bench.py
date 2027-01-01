@@ -1,8 +1,9 @@
 """Automated Robotiq 2F-85 simulation checks with a CSV test record."""
+
 import argparse
 import csv
-from pathlib import Path
 import time
+from pathlib import Path
 
 import mujoco as mj
 import numpy as np
@@ -13,15 +14,28 @@ MODEL = Path(__file__).resolve().parents[1] / "external/mujoco_menagerie/robotiq
 def build(width):
     spec = mj.MjSpec.from_file(str(MODEL))
     world = spec.worldbody
-    world.add_light(pos=[.3, -.4, .6], dir=[-.3, .4, -.6])
-    world.add_geom(type=mj.mjtGeom.mjGEOM_BOX, pos=[0, 0, -.005],
-                   size=[.15, .12, .012], rgba=[.15, .25, .32, 1])
+    world.add_light(pos=[0.3, -0.4, 0.6], dir=[-0.3, 0.4, -0.6])
+    world.add_geom(
+        type=mj.mjtGeom.mjGEOM_BOX,
+        pos=[0, 0, -0.005],
+        size=[0.15, 0.12, 0.012],
+        rgba=[0.15, 0.25, 0.32, 1],
+    )
     if width:
         # Fixed gauge extends back to its support behind the moving fingers.
-        world.add_geom(name="gauge", type=mj.mjtGeom.mjGEOM_BOX, pos=[0, .04, .155],
-                       size=[width/2000, .06, .019], rgba=[1, .47, .03, 1])
-        world.add_geom(type=mj.mjtGeom.mjGEOM_BOX, pos=[0, .09, .0715],
-                       size=[.02, .01, .0645], rgba=[.45, .55, .65, 1])
+        world.add_geom(
+            name="gauge",
+            type=mj.mjtGeom.mjGEOM_BOX,
+            pos=[0, 0.04, 0.155],
+            size=[width / 2000, 0.06, 0.019],
+            rgba=[1, 0.47, 0.03, 1],
+        )
+        world.add_geom(
+            type=mj.mjtGeom.mjGEOM_BOX,
+            pos=[0, 0.09, 0.0715],
+            size=[0.02, 0.01, 0.0645],
+            rgba=[0.45, 0.55, 0.65, 1],
+        )
     return spec.compile()
 
 
@@ -40,21 +54,23 @@ def cycle(model, width, missing, viewer=None, data=None):
         for i in range(100):
             if viewer and not viewer.is_running():
                 raise SystemExit("Test stopped by operator")
-            data.ctrl[0] = start + (target-start)*min(1, (i+1)/50)
+            data.ctrl[0] = start + (target - start) * min(1, (i + 1) / 50)
             mj.mj_step(model, data, nstep=5)
             if i >= 90:
                 samples.append(gap(data))
             if viewer:
                 viewer.sync()
-                time.sleep(5*model.opt.timestep)
-        result[phase+"_mm"] = round(float(np.mean(samples)), 3)
+                time.sleep(5 * model.opt.timestep)
+        result[phase + "_mm"] = round(float(np.mean(samples)), 3)
         if phase == "close":
             result["actuator_effort"] = round(float(data.actuator_force[0]), 3)
             result["detected"] = bool(np.mean(samples) > 3 and data.actuator_force[0] > 1)
-    passed = (abs(result["close_mm"]-width) <= 1.5
-              and result["detected"] == bool(width)
-              and min(result["open_mm"], result["release_mm"]) >= 83
-              and not data.warning.number.any())
+    passed = (
+        abs(result["close_mm"] - width) <= 1.5
+        and result["detected"] == bool(width)
+        and min(result["open_mm"], result["release_mm"]) >= 83
+        and not data.warning.number.any()
+    )
     result["fault"] = "missing gauge" if missing else "none"
     result["status"] = "PASS" if passed else "FAIL"
     return result
@@ -71,16 +87,17 @@ def main():
     if not MODEL.exists():
         parser.error("Run git -C external/mujoco_menagerie sparse-checkout add robotiq_2f85")
     rows = []
-    for width in ([40] if args.view else [0, 20, 40, 60]):
+    for width in [40] if args.view else [0, 20, 40, 60]:
         missing = args.missing and width == 40
         model = build(0 if missing else width)
-        for number in range(1, args.repeat+1):
+        for number in range(1, args.repeat + 1):
             if args.view:
                 from mujoco.viewer import launch_passive
+
                 data = mj.MjData(model)
                 with launch_passive(model, data) as viewer:
-                    viewer.cam.lookat[:] = [0, 0, .093]
-                    viewer.cam.distance = .36
+                    viewer.cam.lookat[:] = [0, 0, 0.093]
+                    viewer.cam.distance = 0.36
                     viewer.cam.azimuth = 108
                     viewer.cam.elevation = -17
                     row = cycle(model, width, missing, viewer, data)

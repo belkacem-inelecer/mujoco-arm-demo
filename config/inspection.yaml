@@ -1,3 +1,4 @@
+---
 name: flange_inspection
 start: initialization
 states:

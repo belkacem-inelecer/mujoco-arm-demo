@@ -1,5 +1,6 @@
+---
 name: Assign new issues
-on:
+"on":
   issues:
     types: [opened]
 permissions:
@@ -12,4 +13,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE: ${{ github.event.issue.number }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/assignees" -f 'assignees[]=belkacem-inelecer' --silent
+        run: >-
+          gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/assignees"
+          -f 'assignees[]=belkacem-inelecer' --silent

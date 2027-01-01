@@ -1,43 +1,41 @@
 // Plan in process. No controller or execution interface is created.
-#include "planning_scene.hpp"
 #include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <stdexcept>
-
 #include <moveit/kinematic_constraints/utils.hpp>
 #include <moveit/planning_interface/planning_interface.hpp>
 #include <moveit/planning_scene/planning_scene.hpp>
-#include <moveit/robot_state/conversions.hpp>
 #include <moveit/robot_model_loader/robot_model_loader.hpp>
+#include <moveit/robot_state/conversions.hpp>
 #include <pluginlib/class_loader.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <stdexcept>
 
-std::string read_file(const std::string& path)
-{
+#include "planning_scene.hpp"
+
+/** Read one required robot-description file or raise with its path. */
+std::string read_file(const std::string& path) {
   std::ifstream input(path);
-  if (!input)
-    throw std::runtime_error("Cannot read " + path);
+  if (!input) throw std::runtime_error("Cannot read " + path);
   return {std::istreambuf_iterator<char>(input), {}};
 }
 
-void plan(const std::string& dir, const std::string& start, const std::string& goal)
-{
+/** Plan and collision-check a bounded Panda path, then export sampled joint states. */
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters): Matches the planner CLI arguments.
+void plan(const std::string& dir, const std::string& start, const std::string& goal) {
   auto node = std::make_shared<rclcpp::Node>(
       "mrp_planner", rclcpp::NodeOptions().automatically_declare_parameters_from_overrides(true));
   robot_model_loader::RobotModelLoader::Options options(read_file(dir + "/panda.urdf"),
-                                                       read_file(dir + "/panda.srdf"));
+                                                        read_file(dir + "/panda.srdf"));
   options.load_kinematics_solvers = false;
   robot_model_loader::RobotModelLoader loader(node, options);
   auto model = loader.getModel();
   if (!model || model->getModelFrame() != "link0")
     throw std::runtime_error("Expected Panda model rooted at link0");
   const auto* arm = model->getJointModelGroup("panda_arm");
-  if (!arm || !arm->isChain() || arm->getVariableCount() != 7 ||
-      !arm->hasLinkModel("hand"))
+  if (!arm || !arm->isChain() || arm->getVariableCount() != 7 || !arm->hasLinkModel("hand"))
     throw std::runtime_error("Expected seven-axis panda_arm ending at hand");
-  for (const auto& name : arm->getVariableNames())
-  {
+  for (const auto& name : arm->getVariableNames()) {
     const auto& bounds = model->getVariableBounds(name);
     if (!bounds.position_bounded_ || !bounds.velocity_bounded_ || bounds.max_velocity_ <= 0)
       throw std::runtime_error("Missing limits for " + name);
@@ -78,8 +76,7 @@ void plan(const std::string& dir, const std::string& start, const std::string& g
       kinematic_constraints::constructGoalConstraints(target, arm, 1e-5));
   planning_interface::MotionPlanResponse result;
   auto context = manager->getPlanningContext(scene, request, result.error_code);
-  if (context)
-    context->solve(result);
+  if (context) context->solve(result);
   if (!result || !result.trajectory || result.trajectory->empty())
     throw std::runtime_error("OMPL planning failed, code " + std::to_string(result.error_code.val));
 
@@ -90,16 +87,13 @@ void plan(const std::string& dir, const std::string& start, const std::string& g
   std::ofstream out;
   out.exceptions(std::ios::failbit | std::ios::badbit);
   out.open(dir + "/path.txt");
-  for (const auto& name : arm->getVariableNames())
-    out << name << ' ';
+  for (const auto& name : arm->getVariableNames()) out << name << ' ';
   out << '\n' << std::setprecision(17);
   auto write_point = [&](moveit::core::RobotState& state) {
-    if (!state.satisfiesBounds(arm))
-      throw std::runtime_error("Path violates joint limits");
+    if (!state.satisfiesBounds(arm)) throw std::runtime_error("Path violates joint limits");
     if (scene->isStateColliding(state, arm->getName()))
       throw std::runtime_error("Collision along planned path");
-    for (const auto& name : arm->getVariableNames())
-      out << state.getVariablePosition(name) << ' ';
+    for (const auto& name : arm->getVariableNames()) out << state.getVariablePosition(name) << ' ';
     out << '\n';
   };
   // Preserve corners and limit joint group distance between exported samples.
@@ -107,33 +101,26 @@ void plan(const std::string& dir, const std::string& start, const std::string& g
   // The mutable collision-check overload refreshes transforms after interpolation.
   auto sample = path.getFirstWayPoint();
   write_point(sample);
-  for (size_t i = 1; i < path.getWayPointCount(); ++i)
-  {
+  for (size_t i = 1; i < path.getWayPointCount(); ++i) {
     const auto& from = path.getWayPoint(i - 1);
     const auto& to = path.getWayPoint(i);
     const size_t steps = 1 + static_cast<size_t>(from.distance(to, arm) / resolution);
-    for (size_t step = 1; step <= steps; ++step)
-    {
-      from.interpolate(to, static_cast<double>(step) / steps, sample, arm);
+    for (size_t step = 1; step <= steps; ++step) {
+      from.interpolate(to, static_cast<double>(step) / static_cast<double>(steps), sample, arm);
       write_point(sample);
     }
   }
   out.close();
-  std::cout << "PASS panda_arm " << start << " -> " << goal << std::endl;
+  std::cout << "PASS panda_arm " << start << " -> " << goal << '\n';
 }
 
-int main(int argc, char** argv)
-{
+int main(int argc, char** argv) {
   rclcpp::init(argc, argv);
-  try
-  {
-    if (argc < 4)
-      throw std::runtime_error("Expected directory, start and goal");
+  try {
+    if (argc < 4) throw std::runtime_error("Expected directory, start and goal");
     plan(argv[1], argv[2], argv[3]);
-  }
-  catch (const std::exception& error)
-  {
-    std::cerr << "Planning failed: " << error.what() << std::endl;
+  } catch (const std::exception& error) {
+    std::cerr << "Planning failed: " << error.what() << '\n';
     rclcpp::shutdown();
     return 1;
   }

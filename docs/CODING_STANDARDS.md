@@ -8,7 +8,7 @@ The standards apply to ongoing work. The four restructuring proposals in [backlo
 
 | Area | Project convention | Selected tools |
 | --- | --- | --- |
-| Python | Python 3.12, PEP 8 naming, four spaces, double quotes, 100-column formatting target. Annotate public functions and keep imports sorted. | Ruff format and lint (E4, E7, E9, F, I, B, UP), mypy with checked untyped function bodies |
+| Python | Python 3.12, PEP 8 naming, four spaces, double quotes and a 100-column target. Annotate public functions and describe public classes, methods and functions. | Ruff format and lint (E4, E7, E9, F, I, B, UP, D101, D102, D103, D107), mypy with checked untyped function bodies |
 | C++ | C++17 and C++ Core Guidelines. Use RAII for resources, explicit ownership, two spaces and a 100-column target. Use PascalCase for types, snake_case for functions and variables. | clang-format with a ROS-compatible profile, clang-tidy with compiler, analyzer, bugprone and performance checks |
 | ROS 2 | Follow Jazzy package conventions and REP 103 units and frames. Use lowercase snake_case graph names. Keep established message types, topics and action names stable. | ament_lint_auto in ament packages, with ament_lint_cmake and ament_xmllint. Use Ruff and clang-format as the sole source formatters. |
 | Docker | Keep shared dependencies in the common stage and planner dependencies in their own targets. Pin base images by digest, use locked installs, run as a non-root user and keep the build context small. | Hadolint, Docker Compose configuration validation and both image tests |
@@ -32,18 +32,42 @@ The standards apply to ongoing work. The four restructuring proposals in [backlo
 - [ ] Test observable behavior through public interfaces, including failure paths. Record the verification commands and results in the pull request.
 - [ ] Update affected examples, build paths, Docker copies and documentation when moving files.
 
-## Current checks and rollout
+## Enforced checks
 
-The [CI workflow](../.github/workflows/ci.yml) runs the two Docker verification suites. Doxygen has a project configuration. The formatter, lint, type-checking and pre-commit choices above are the project targets. Automated enforcement of the full list is pending. A green build alone does not establish style compliance.
-
-From the repository root with the project environment and Docker running, reproduce the existing checks as needed.
+Install the pinned developer tools once in a Python 3.12 environment, then install the hooks:
 
 ```bash
-MUJOCO_GL=egl .venv/bin/python -m unittest discover
-docker compose config -q
-bash tests/docker/ci.sh mathematical
-bash tests/docker/ci.sh moveit
-doxygen Doxyfile
+python -m pip install -r requirements-dev.txt
+pre-commit install
 ```
 
-When adding automation, pin tool versions and check in configurations first. Establish a baseline on project-owned files, fix existing findings in focused changes, then make the same checks required locally and in CI. Document justified exceptions beside the affected code.
+Run the same project quality gate used by CI from the repository root:
+
+```bash
+bash tests/quality/check.sh
+```
+
+This checks whitespace and merge markers, Ruff lint and formatting, public Python API docstrings, mypy, clang-format, yamllint, Hadolint, Compose configuration, and Doxygen generation. Clang-tidy runs in each ROS and MoveIt image build against the generated compilation database. The pinned tool versions and their configs are checked in at the repository root.
+
+The ROS workspace enables the selected `ament_lint_cmake` and `ament_xmllint` checks for each package. Run the ROS regression and lint suites with:
+
+```bash
+cd ros2
+pixi run test
+```
+
+The full local behavioral suites are:
+
+```bash
+MUJOCO_GL=egl .venv/bin/python -m unittest discover -v
+bash tests/quality/check.sh
+```
+
+From the repository root with Docker available, the image verification commands are:
+
+```bash
+bash tests/docker/ci.sh mathematical
+bash tests/docker/ci.sh moveit
+```
+
+The baseline for this rollout was 68 Python lint findings, 68 missing public API docstrings, 60 Python files needing formatting, 10 mypy errors, and two Dockerfile warnings. The implementation resolves those findings. Third-party, generated, build output and lockfiles stay outside formatter scope. Document justified exceptions beside the affected code.

@@ -1,4 +1,5 @@
 """Build repeated workcell hardware and attach the camera to the upstream hand."""
+
 from math import cos, sin, tau
 from pathlib import Path
 
@@ -8,7 +9,9 @@ from shared.configuration import DEFAULT
 from shared.models.adapter import load_robot
 
 
-def build(missing_mark=False, marks=DEFAULT.scene.marks, robot=None, compensate_gravity: bool = False) -> mj.MjModel:
+def build(
+    missing_mark=False, marks=DEFAULT.scene.marks, robot=None, compensate_gravity: bool = False
+) -> mj.MjModel:
     """
     - Load the workcell and add the hardware and wrist camera.
     - Omit one paint mark if missing_mark is true.
@@ -30,47 +33,55 @@ def build(missing_mark=False, marks=DEFAULT.scene.marks, robot=None, compensate_
         - Add a cylinder using its radius and half-length in metres.
         - Return the shape so its properties can be adjusted.
         """
-        return body.add_geom(type=mj.mjtGeom.mjGEOM_CYLINDER, pos=pos,
-                             size=[radius, half_length, 0], material=material)
+        return body.add_geom(
+            type=mj.mjtGeom.mjGEOM_CYLINDER,
+            pos=pos,
+            size=[radius, half_length, 0],
+            material=material,
+        )
 
     # Cabinet doors, rear guard posts, two horizontal rails and clear panel.
-    for x in (-.05, .55):
-        box([x, -.56, -.44], [.287, .01, .32], "frame")
-        box([x, -.575, -.44], [.28, .007, .31], "blue")
-        box([x, -.6, -.21], [.07, .015, .012], "rubber")
-    for x in (-.41, .25, .91):
-        box([x, .6, .53], [.02, .02, .53], "frame")
-    for z in (.04, 1.04):
-        box([.25, .6, z], [.68, .02, .02], "frame")
-    world.add_geom(type=mj.mjtGeom.mjGEOM_BOX, pos=[.25, .6, .54],
-                   size=[.65, .005, .48], rgba=[.35, .75, .88, .18])
+    for x in (-0.05, 0.55):
+        box([x, -0.56, -0.44], [0.287, 0.01, 0.32], "frame")
+        box([x, -0.575, -0.44], [0.28, 0.007, 0.31], "blue")
+        box([x, -0.6, -0.21], [0.07, 0.015, 0.012], "rubber")
+    for x in (-0.41, 0.25, 0.91):
+        box([x, 0.6, 0.53], [0.02, 0.02, 0.53], "frame")
+    for z in (0.04, 1.04):
+        box([0.25, 0.6, z], [0.68, 0.02, 0.02], "frame")
+    world.add_geom(
+        type=mj.mjtGeom.mjGEOM_BOX,
+        pos=[0.25, 0.6, 0.54],
+        size=[0.65, 0.005, 0.48],
+        rgba=[0.35, 0.75, 0.88, 0.18],
+    )
 
     # Staging rollers are stationary in this single-part exercise.
-    for x in (.71, .90):
-        box([x, 0, .06], [.012, .59, .06], "frame")
-        box([x, 0, .119], [.012, .59, .005], "yellow")
+    for x in (0.71, 0.90):
+        box([x, 0, 0.06], [0.012, 0.59, 0.06], "frame")
+        box([x, 0, 0.119], [0.012, 0.59, 0.005], "yellow")
     for i in range(20):
-        roller = cylinder(world, [.805, -.55 + i*.058, .102], .025, .082, "steel")
-        roller.quat = [.707107, 0, .707107, 0]
+        roller = cylinder(world, [0.805, -0.55 + i * 0.058, 0.102], 0.025, 0.082, "steel")
+        roller.quat = [0.707107, 0, 0.707107, 0]
 
     nest = spec.body("nest")
     for i in range(marks):
-        angle = tau*i/marks
-        x, y = .091*cos(angle), .091*sin(angle)
-        cylinder(nest, [x, y, .134], .014, .004, "frame")
-        cylinder(nest, [x, y, .143], .010, .005, "rubber")
+        angle = tau * i / marks
+        x, y = 0.091 * cos(angle), 0.091 * sin(angle)
+        cylinder(nest, [x, y, 0.134], 0.014, 0.004, "frame")
+        cylinder(nest, [x, y, 0.143], 0.010, 0.005, "rubber")
         if not (missing_mark and i == 0):
-            cylinder(nest, [x, y, .1485], .006, .0005, "paint")
+            cylinder(nest, [x, y, 0.1485], 0.006, 0.0005, "paint")
 
     robot = robot or load_robot(DEFAULT.robot.name)
     hand = spec.body(robot.tool)
     if hand is None:
         raise ValueError(f"Unknown tool frame {robot.tool}")
-    housing = box([0, -.1, .05], [.026, .022, .025], "frame", hand)
-    housing.mass = .085
-    bracket = box([0, -.055, .028], [.015, .045, .004], "steel", hand)
-    bracket.mass = .025
-    cylinder(hand, [0, -.1, .079], .016, .006, "rubber").mass = .015
+    housing = box([0, -0.1, 0.05], [0.026, 0.022, 0.025], "frame", hand)
+    housing.mass = 0.085
+    bracket = box([0, -0.055, 0.028], [0.015, 0.045, 0.004], "steel", hand)
+    bracket.mass = 0.025
+    cylinder(hand, [0, -0.1, 0.079], 0.016, 0.006, "rubber").mass = 0.015
     hand.add_camera(name="wrist", pos=robot.offset, quat=[0, 1, 0, 0], fovy=78)
     if compensate_gravity:
         for body in spec.bodies:
@@ -78,5 +89,5 @@ def build(missing_mark=False, marks=DEFAULT.scene.marks, robot=None, compensate_
             while parent.name not in ("world", robot.base):
                 parent = parent.parent
             if parent.name == robot.base:
-                body.gravcomp = 1.
+                body.gravcomp = 1.0
     return spec.compile()

@@ -1,6 +1,7 @@
 """Shared passive MuJoCo viewer lifecycle."""
-from contextlib import contextmanager
+
 import threading
+from contextlib import contextmanager
 
 import mujoco.viewer
 
@@ -11,8 +12,9 @@ def inspection_viewer(model, data):
     existing = set(threading.enumerate())
     viewer = mujoco.viewer.launch_passive(model, data)
     # MuJoCo 3.17 launches a daemon but Handle.close() only requests exit.
-    workers = [thread for thread in threading.enumerate()
-               if thread not in existing and thread.daemon]
+    workers = [
+        thread for thread in threading.enumerate() if thread not in existing and thread.daemon
+    ]
     try:
         with viewer:
             yield viewer

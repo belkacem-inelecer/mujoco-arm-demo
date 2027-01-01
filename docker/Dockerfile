@@ -1,7 +1,14 @@
 # Ubuntu 24.04. The ROS lock and Pixi binary currently target linux/amd64.
 FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS common
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    ca-certificates curl python3-venv libosmesa6 libgl1 libglfw3 libglib2.0-0 \
+    ca-certificates=20261130ubuntu0.24.04.1 \
+    curl=8.5.0-2ubuntu10.18 \
+    python3-venv=3.12.3-0ubuntu2.1 \
+    libosmesa6=25.1.7-1ubuntu2~24.04.2 \
+    libgl1=1.7.0-1build1 \
+    libglfw3=3.3.10-1build1 \
+    libglib2.0-0t64=2.80.0-6ubuntu3.10 \
     && rm -rf /var/lib/apt/lists/*
 RUN curl -fsSL https://github.com/prefix-dev/pixi/releases/download/v0.87.0/pixi-x86_64-unknown-linux-musl.tar.gz -o /tmp/pixi.tar.gz \
     && echo "8b101f60fcd7a3792e5788f92477f9e5d77ab7aa57f30ab25e244fbf7bac6aa7  /tmp/pixi.tar.gz" | sha256sum -c - \
@@ -16,6 +23,13 @@ COPY tests/ros2/run-smoke.sh /opt/mrp/tests/ros2/
 COPY tests/ros2/mrp_smoke/ /opt/mrp/tests/ros2/mrp_smoke/
 COPY ros2/description/ description/
 RUN pixi run --locked build
+COPY .clang-format .clang-tidy /opt/mrp/
+COPY tests/quality/clang-tidy.sh /opt/mrp/tests/quality/clang-tidy.sh
+RUN python3 -m venv /tmp/mrp-tidy \
+    && /tmp/mrp-tidy/bin/pip install --no-cache-dir clang-tidy==23.1.7 \
+    && PATH="/tmp/mrp-tidy/bin:${PATH}" bash /opt/mrp/tests/quality/clang-tidy.sh build/mrp_control src/mrp_control/system.cpp \
+    && PATH="/tmp/mrp-tidy/bin:${PATH}" bash /opt/mrp/tests/quality/clang-tidy.sh build/mrp_smoke ../tests/ros2/mrp_smoke/reply.cpp \
+    && rm -rf /tmp/mrp-tidy
 WORKDIR /opt/mrp
 COPY requirements.txt .
 RUN python3 -m venv /opt/simulation && /opt/simulation/bin/pip install --no-cache-dir -r requirements.txt \
@@ -37,6 +51,10 @@ COPY workspaces/moveit/CMakeLists.txt ./
 COPY tests/ros2/check_planner.cpp /opt/mrp/tests/ros2/
 COPY workspaces/moveit/src/ src/
 RUN pixi run --locked build
+RUN python3 -m venv /tmp/mrp-tidy \
+    && /tmp/mrp-tidy/bin/pip install --no-cache-dir clang-tidy==23.1.7 \
+    && PATH="/tmp/mrp-tidy/bin:${PATH}" bash /opt/mrp/tests/quality/clang-tidy.sh build src/planner.cpp src/planning_scene.cpp ../../tests/ros2/check_planner.cpp \
+    && rm -rf /tmp/mrp-tidy
 USER ubuntu
 COPY workspaces/moveit/preview.py /opt/mrp/preview.py
 COPY workspaces/moveit/config/ config/

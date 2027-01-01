@@ -1,6 +1,7 @@
 """Verify exported MoveIt detours with MuJoCo contact detection."""
-from pathlib import Path
+
 import sys
+from pathlib import Path
 
 import mujoco as mj
 import numpy as np
@@ -10,8 +11,9 @@ def verify(path: Path) -> None:
     """Check the direct midpoint and every exported sample against the test cube."""
     root = Path(__file__).resolve().parents[2]
     spec = mj.MjSpec.from_file(str(root / "external/mujoco_menagerie/franka_emika_panda/panda.xml"))
-    spec.worldbody.add_geom(name="block", type=mj.mjtGeom.mjGEOM_BOX,
-                            pos=[.675, 0, .5], size=[.01]*3)
+    spec.worldbody.add_geom(
+        name="block", type=mj.mjtGeom.mjGEOM_BOX, pos=[0.675, 0, 0.5], size=[0.01] * 3
+    )
     model = spec.compile()
     data = mj.MjData(model)
     mj.mj_resetDataKeyframe(model, data, model.key("home").id)

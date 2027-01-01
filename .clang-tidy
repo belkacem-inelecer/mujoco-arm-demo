@@ -1,0 +1,4 @@
+Checks: '-*,clang-analyzer-*,bugprone-*,performance-*'
+WarningsAsErrors: ''
+HeaderFilterRegex: '(^|.*/)(ros2/src|workspaces/moveit/src)/'
+FormatStyle: file

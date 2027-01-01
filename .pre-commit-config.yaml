@@ -1,0 +1,45 @@
+---
+minimum_pre_commit_version: "4.7.0"
+default_language_version:
+  python: python3.12
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-merge-conflict
+      - id: check-yaml
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff lint
+        entry: python -m ruff check --config pyproject.toml
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: Ruff format check
+        entry: python -m ruff format --check --config pyproject.toml
+        language: system
+        types: [python]
+      - id: mypy
+        name: Mypy
+        entry: python -m mypy --config-file pyproject.toml
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: clang-format
+        name: Clang format check
+        entry: clang-format --style=file --dry-run --Werror
+        language: system
+        types_or: [c, c++, objective-c, objective-c++]
+      - id: yamllint
+        name: YAML lint
+        entry: yamllint --strict --config-file .yamllint.yaml
+        language: system
+        types: [yaml]
+      - id: hadolint
+        name: Dockerfile lint
+        entry: hadolint --config .hadolint.yaml
+        language: system
+        types: [dockerfile]

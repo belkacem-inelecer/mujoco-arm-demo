@@ -1,4 +1,5 @@
 """Exercise MuJoCo's explicit contact overrides and mask filtering."""
+
 import unittest
 
 import mujoco
@@ -20,5 +21,6 @@ class ContactFilterTests(unittest.TestCase):
                   </worldbody>
                   <contact>{pair}</contact>
                 </mujoco>""")
-                self.assertEqual(excluded_pairs(model, ["a", "b"]),
-                                 set() if override else {("a", "b")})
+                self.assertEqual(
+                    excluded_pairs(model, ["a", "b"]), set() if override else {("a", "b")}
+                )

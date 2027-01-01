@@ -66,6 +66,18 @@ python main.py
 
 The [configuration guide](docs/CONFIGURATION.md) explains YAML overrides and replay. Each accepted run saves its settings under `runs/`. Native `--snapshot` writes `camera.png` and `wrist.png` in the working directory and can overwrite the tracked examples.
 
+### Development checks
+
+Install the pinned development tools and run the source quality checks used by CI:
+
+```bash
+python -m pip install -r requirements-dev.txt
+pre-commit install
+bash tests/quality/check.sh
+```
+
+For the ROS workspace checks, run `cd ros2 && pixi run test`. See the [coding standards](docs/CODING_STANDARDS.md) for the selected tools and test commands.
+
 <details>
 <summary>Default wrist camera view</summary>
 

@@ -4,6 +4,7 @@ target=${1:?Specify mathematical or moveit}
 docker compose build "$target"
 bash tests/docker/test-compose.sh "$target"
 image="mrp-$target:local"
+docker run --rm --user root --network none -w /opt/mrp/ros2 "$image" pixi run --locked test-installed
 bash "tests/docker/test-$target.sh" "$image"
 
 if [[ $target == mathematical ]]; then

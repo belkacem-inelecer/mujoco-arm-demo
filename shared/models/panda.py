@@ -1,10 +1,12 @@
 """Panda model assets and home state."""
+
 from pathlib import Path
 
 import mujoco
 
-
-MODEL = Path(__file__).resolve().parents[2] / "external/mujoco_menagerie/franka_emika_panda/panda.xml"
+MODEL = (
+    Path(__file__).resolve().parents[2] / "external/mujoco_menagerie/franka_emika_panda/panda.xml"
+)
 
 
 def initialize(model, data):
@@ -28,5 +30,7 @@ def validate_motion(model, controller, axes):
         start = home[axis.actuator]
         end = start + offsets.get(index, 0)
         if not (axis.lower <= start <= axis.upper and axis.lower <= end <= axis.upper):
-            raise ValueError(f"controller.joint{index}_offset exceeds Panda limits "
-                             f"[{axis.lower}, {axis.upper}] rad")
+            raise ValueError(
+                f"controller.joint{index}_offset exceeds Panda limits "
+                f"[{axis.lower}, {axis.upper}] rad"
+            )

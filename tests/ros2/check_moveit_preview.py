@@ -1,4 +1,5 @@
 """Observe synthetic arm states on the isolated MoveIt RViz preview domain."""
+
 import time
 
 import rclpy
@@ -22,14 +23,14 @@ def main() -> None:
     try:
         end = time.monotonic() + 10
         while time.monotonic() < end:
-            rclpy.spin_once(node, timeout_sec=.1)
+            rclpy.spin_once(node, timeout_sec=0.1)
         if not cells or len(cells[-1].markers) != 71:
             raise RuntimeError("Missing workcell geometry")
         if any(m.header.frame_id != "link0" for m in cells[-1].markers):
             raise RuntimeError("Unexpected workcell frame")
         if len(set(angles)) < 30:
             raise RuntimeError("Expected at least 30 distinct preview angles")
-        if any(min(abs(q - pose) for q in angles) > .001 for pose in (1.57079, 2.08079)):
+        if any(min(abs(q - pose) for q in angles) > 0.001 for pose in (1.57079, 2.08079)):
             raise RuntimeError("Preview missed the reference poses")
         print(f"PASS joint6 reached both poses across {len(set(angles))} distinct angles")
     finally:

@@ -1,17 +1,18 @@
 """Receive both ROS images at a known inspection pose without any viewer."""
+
 import os
-from io import BytesIO
-from pathlib import Path
 import sys
 import time
 import unittest
+from io import BytesIO
+from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
 import rclpy
 from PIL import Image as PNG
-from visualization_msgs.msg import Marker, MarkerArray
 from sensor_msgs.msg import Image
+from visualization_msgs.msg import Marker, MarkerArray
 
 if not os.environ.get("DISPLAY"):
     os.environ.setdefault("MUJOCO_GL", "egl")
@@ -47,9 +48,9 @@ class CameraTests(unittest.TestCase):
         planes: list[MarkerArray] = []
         node.create_subscription(MarkerArray, "/mrp/camera_planes", planes.append, 1)
         for name in ("front", "wrist"):
-            node.create_subscription(Image, f"/{name}/image_raw",
-                                     lambda msg, key=name: frames.update({key: msg}),
-                                     1)
+            node.create_subscription(
+                Image, f"/{name}/image_raw", lambda msg, key=name: frames.update({key: msg}), 1
+            )
         deadline = time.monotonic() + 10
         while not all(pub.get_subscription_count() for pub in cell.cameras.publishers.values()):
             self.assertLess(time.monotonic(), deadline, "Camera discovery timed out")
@@ -78,10 +79,12 @@ class CameraTests(unittest.TestCase):
         capture()
         for name, msg in frames.items():
             self.assertEqual(msg.header.frame_id, name + "_optical")
-            self.assertEqual(msg.header.stamp.sec * 10**9 + msg.header.stamp.nanosec,
-                             round(cell.data.time * 1e9))
-            self.assertEqual((msg.encoding, msg.width, msg.height, msg.step),
-                             ("rgb8", 640, 480, 1920))
+            self.assertEqual(
+                msg.header.stamp.sec * 10**9 + msg.header.stamp.nanosec, round(cell.data.time * 1e9)
+            )
+            self.assertEqual(
+                (msg.encoding, msg.width, msg.height, msg.step), ("rgb8", 640, 480, 1920)
+            )
             self.assertEqual(len(msg.data), msg.step * msg.height)
         self.assertNotEqual(frames["front"].data, frames["wrist"].data)
         wrist: np.ndarray = np.frombuffer(frames["wrist"].data, dtype=np.uint8).reshape(480, 640, 3)

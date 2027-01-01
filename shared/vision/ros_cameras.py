@@ -1,4 +1,5 @@
 """Render subscribed camera views from one completed physics tick."""
+
 from array import array
 
 import mujoco
@@ -11,9 +12,12 @@ from shared.vision.camera_planes import camera_markers
 
 
 class CameraStreams:
+    """Publish rate-limited camera frames and optional RViz markers."""
+
     PERIOD_NS = 100_000_000
 
     def __init__(self, node, model):
+        """Create publishers for the workcell and wrist camera views."""
         self.model = model
         self.publishers = {
             camera: node.create_publisher(Image, f"/{camera}/image_raw", 1)
@@ -25,15 +29,22 @@ class CameraStreams:
         self.next_ns = 0
 
     def reset(self):
+        """Allow the first frame after a simulation reset to publish immediately."""
         self.next_ns = 0
 
     def close(self):
+        """Release the MuJoCo renderer when the cell shuts down."""
         if self.renderer is not None:
             self.renderer.close()
             self.renderer = None
 
-    def capture(self, data: mujoco.MjData, stamp: Time, stable: Publisher | None = None,
-                eligible: bool = False) -> None:
+    def capture(
+        self,
+        data: mujoco.MjData,
+        stamp: Time,
+        stable: Publisher | None = None,
+        eligible: bool = False,
+    ) -> None:
         """Render subscribed views and forward only eligible wrist frames to stable."""
         now = stamp.nanoseconds
         if now < self.next_ns:
@@ -65,7 +76,9 @@ class CameraStreams:
                 fovy = self.model.camera(name).fovy[0]
                 face, lines = camera_markers(name, msg.header, rgb, fovy)
                 face.id = self.face_id
-                remove = Marker(header=msg.header, ns=name, id=2 - self.face_id, action=Marker.DELETE)
+                remove = Marker(
+                    header=msg.header, ns=name, id=2 - self.face_id, action=Marker.DELETE
+                )
                 markers.markers.extend([remove, face, lines])
         if draw:
             self.planes.publish(markers)

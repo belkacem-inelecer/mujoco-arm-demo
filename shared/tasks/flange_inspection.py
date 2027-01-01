@@ -1,24 +1,26 @@
 """Run the Franka Panda demo from the project workspace."""
+
 import argparse
-from contextlib import nullcontext
+import time
+from contextlib import AbstractContextManager, nullcontext
 from functools import partial
 from pathlib import Path
-import time
-
-import yaml
+from typing import Any
 
 import mujoco
+import yaml
 
 from shared.configuration import DEFAULT, record, resolve
 from shared.models.adapter import load_robot
 from shared.models.panda import MODEL, initialize, validate_motion
 from shared.scenes.cell import build
-from shared.simulation.viewer import inspection_viewer
 from shared.simulation.stepping import advance, steps_until_capture
-from shared.vision.camera import snapshot, count_marks
+from shared.simulation.viewer import inspection_viewer
+from shared.vision.camera import count_marks, snapshot
 
 
 def verdict(count, expected=DEFAULT.task.expected_marks):
+    """Format observed and expected mark counts as a task verdict."""
     return f"{count}/{expected} marks " + ("PASS" if count == expected else "REVIEW")
 
 
@@ -64,9 +66,10 @@ def run(control):
         print(verdict(count, expected))
         return
 
-    feeds = nullcontext()
+    feeds: AbstractContextManager[Any] = nullcontext(None)
     if args.live or args.record:
         from shared.vision.live import LiveFeeds
+
         feeds = LiveFeeds(args.record, expected)
     with (
         mujoco.Renderer(model, height=480, width=640) as sensor,
@@ -74,9 +77,9 @@ def run(control):
         feeds as live,
     ):
         next_check = dwell
-        viewer.cam.lookat[:] = [.25, 0, .13]
+        viewer.cam.lookat[:] = [0.25, 0, 0.13]
         viewer.cam.distance = 3.0
-        steps = max(1, round((.08 if live else 1 / 60) / model.opt.timestep))
+        steps = max(1, round((0.08 if live else 1 / 60) / model.opt.timestep))
         while viewer.is_running():
             start = time.monotonic()
             batch = steps_until_capture(data.time, next_check, model.opt.timestep, steps)
