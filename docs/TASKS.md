@@ -141,6 +141,13 @@ task. The stop request targets all goals on the shared trajectory action.
 A task failure stops execution at the failed state and does not automatically
 retreat. Recovery policies will be developed separately.
 
+The ROS entry point keeps the `/mrp/inspect` contract and ROS connections in
+`ros2/description/inspection.py`. `InspectionRunner` owns task progression,
+retry evidence, cancellation, and safe-hold ordering. The Mathematical and
+MoveIt process lifecycles are handled by separate adapters in
+`ros2/description/planner_adapters.py`. Integration tests exercise the public
+action in `tests/ros2/test_inspection.py`.
+
 ## Docker
 
 Both images contain the task server. The MoveIt image can execute its own
@@ -171,8 +178,9 @@ ROS_DOMAIN_ID=93 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST MUJOCO_GL=egl pixi run 
 The action test verifies all six feedback states, each installed planner,
 rejection of a planner absent from the image,
 return home, observable capture results, rejection of an overlapping owner,
-an invalid mode, cancellation during approach followed by reuse, and an
-approach timeout with confirmed holding. Controlled ROS fixtures also verify
+an invalid mode, cancellation during approach followed by reuse, a planner
+failure with confirmed holding, and an approach timeout with confirmed
+holding. Controlled ROS fixtures also verify
 rejected trajectory cancellation, malformed feedback and stale feedback.
 Each causes an aborted task and prevents a new owner after an unconfirmed stop. Transition checks independently
 reject cycles, invalid timeouts and duplicate YAML keys. All test files
