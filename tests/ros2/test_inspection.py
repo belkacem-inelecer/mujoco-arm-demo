@@ -130,8 +130,8 @@ class InspectionTests(unittest.TestCase):
                     outcome.status, GoalStatus.STATUS_SUCCEEDED, outcome.result.message
                 )
                 self.assertTrue(outcome.result.success)
-                self.assertIn(outcome.result.outcome, ("PASS", "REVIEW"))
-                self.assertGreaterEqual(outcome.result.marks, 0)
+                self.assertEqual(outcome.result.outcome, "PASS")
+                self.assertEqual(outcome.result.marks, 8)
                 self.assertEqual(
                     feedback,
                     ["initialization", "home", "approach", "settling", "inspection", "retreat"],
@@ -147,6 +147,18 @@ class InspectionTests(unittest.TestCase):
         self.assertFalse(self.send(client, wait, "invalid", []).accepted)
         for absent in {"mathematical", "moveit"} - set(MODES):
             self.assertFalse(self.send(client, wait, absent, []).accepted)
+
+    @unittest.skipUnless("mathematical" in MODES, "Requires configurable Mathematical settings")
+    def test_missing_mark_reports_review(self):
+        client, _, wait = self.start(settings={"scene": {"missing_mark": True}})
+        goal = self.send(client, wait, "mathematical", [])
+        self.assertTrue(goal.accepted)
+        result = goal.get_result_async()
+        wait(result.done, timeout=150)
+        outcome = result.result()
+        self.assertEqual(outcome.status, GoalStatus.STATUS_SUCCEEDED, outcome.result.message)
+        self.assertEqual(outcome.result.outcome, "REVIEW")
+        self.assertEqual(outcome.result.marks, 7)
 
     def test_cancel_and_reuse(self):
         client, samples, wait = self.start()
