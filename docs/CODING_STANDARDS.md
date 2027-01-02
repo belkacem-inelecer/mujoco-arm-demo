@@ -38,7 +38,7 @@ Install the pinned developer tools once in a Python 3.12 environment, then insta
 
 ```bash
 python -m pip install -r requirements-dev.txt
-pre-commit install
+pre-commit install --config config/development-tools/pre-commit.yaml
 ```
 
 Run the same project quality gate used by CI from the repository root:
@@ -47,7 +47,7 @@ Run the same project quality gate used by CI from the repository root:
 bash tests/quality/check.sh
 ```
 
-This checks whitespace and merge markers, Ruff lint and formatting, public Python API docstrings, mypy, clang-format, yamllint, Hadolint, Compose configuration, and Doxygen generation. Clang-tidy runs in each ROS and MoveIt image build against the generated compilation database. The pinned tool versions and their configs are checked in at the repository root.
+This checks whitespace and merge markers, Ruff lint and formatting, public Python API docstrings, mypy, clang-format, yamllint, Hadolint, Compose configuration, and Doxygen generation. Clang-tidy runs in each ROS and MoveIt image build against the generated compilation database. Tool settings live in `config/development-tools/`. `README.md`, `main.py`, `pyproject.toml`, dependency files, and `.gitmodules` stay at the root because project commands and tools expect them there.
 
 The ROS workspace enables the selected `ament_lint_cmake` and `ament_xmllint` checks for each package. Run the ROS regression and lint suites with:
 

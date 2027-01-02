@@ -23,7 +23,8 @@ COPY tests/ros2/run-smoke.sh /opt/mrp/tests/ros2/
 COPY tests/ros2/mrp_smoke/ /opt/mrp/tests/ros2/mrp_smoke/
 COPY ros2/description/ description/
 RUN pixi run --locked build
-COPY .clang-format .clang-tidy /opt/mrp/
+COPY config/development-tools/clang-format /opt/mrp/.clang-format
+COPY config/development-tools/clang-tidy.yaml /opt/mrp/.clang-tidy
 COPY tests/quality/clang-tidy.sh /opt/mrp/tests/quality/clang-tidy.sh
 RUN python3 -m venv /tmp/mrp-tidy \
     && /tmp/mrp-tidy/bin/pip install --no-cache-dir clang-tidy==23.1.7 \

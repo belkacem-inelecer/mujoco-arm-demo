@@ -1,6 +1,7 @@
 **
-!/.clang-format
-!/.clang-tidy
+!/config/development-tools/
+!/config/development-tools/clang-format
+!/config/development-tools/clang-tidy.yaml
 !requirements.txt
 !main.py
 !config/defaults.yaml
