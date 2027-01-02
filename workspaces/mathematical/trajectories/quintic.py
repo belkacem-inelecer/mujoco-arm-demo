@@ -7,7 +7,7 @@ from numpy.typing import NDArray
 
 from shared.configuration import Controller
 
-Vector = NDArray[np.float64]
+type Vector = NDArray[np.float64]
 
 
 @dataclass(frozen=True)

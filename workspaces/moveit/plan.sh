@@ -9,7 +9,11 @@ trap 'rm -rf "$tmp"' EXIT
 shared() {
     local script=$1
     shift
-    (cd ../../ros2 && pixi run --locked python "$workspace/launch/$script.py" "$tmp" "$@")
+    (
+        cd ../../ros2
+        PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" \
+            pixi run --locked python "$workspace/launch/$script.py" "$tmp" "$@"
+    )
 }
 mode=plan
 case ${1:-} in

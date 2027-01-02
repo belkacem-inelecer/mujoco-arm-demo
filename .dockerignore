@@ -1,4 +1,6 @@
 **
+!/.clang-format
+!/.clang-tidy
 !requirements.txt
 !main.py
 !config/defaults.yaml
@@ -8,6 +10,8 @@
 !ros2/pixi.toml
 !ros2/pixi.lock
 !tests/ros2/run-smoke.sh
+!tests/quality/
+!tests/quality/clang-tidy.sh
 !ros2/simulation.launch.py
 !tests/ros2/mrp_smoke/**
 !ros2/src/mrp_control/**

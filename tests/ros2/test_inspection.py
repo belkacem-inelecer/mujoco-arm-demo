@@ -130,57 +130,81 @@ class InspectionTests(unittest.TestCase):
                     outcome.status, GoalStatus.STATUS_SUCCEEDED, outcome.result.message
                 )
                 self.assertTrue(outcome.result.success)
-                self.assertIn(outcome.result.outcome, ("PASS", "REVIEW"))
-                self.assertGreaterEqual(outcome.result.marks, 0)
+                self.assertEqual(outcome.result.outcome, "PASS")
+                self.assertEqual(outcome.result.marks, 8)
                 self.assertEqual(
                     feedback,
                     ["initialization", "home", "approach", "settling", "inspection", "retreat"],
                 )
                 positions = dict(zip(samples[-1].name, samples[-1].position, strict=True))
-                for name, expected in {
-                    "joint1": 0.0,
-                    "joint2": 0.0,
-                    "joint4": -1.57079,
-                    "joint6": 1.57079,
-                }.items():
+                home = (0.0, 0.0, 0.0, -1.57079, 0.0, 1.57079, -0.7853)
+                for index, expected in enumerate(home, start=1):
+                    name = f"joint{index}"
                     self.assertAlmostEqual(positions[name], expected, delta=0.03)
         self.assertFalse(self.send(client, wait, "invalid", []).accepted)
         for absent in {"mathematical", "moveit"} - set(MODES):
             self.assertFalse(self.send(client, wait, absent, []).accepted)
 
+    def test_missing_mark_reports_review_in_each_mode(self):
+        client, _, wait = self.start(settings={"scene": {"missing_mark": True}})
+        for mode in MODES:
+            with self.subTest(mode=mode):
+                goal = self.send(client, wait, mode, [])
+                self.assertTrue(goal.accepted)
+                result = goal.get_result_async()
+                wait(result.done, timeout=150)
+                outcome = result.result()
+                self.assertEqual(
+                    outcome.status, GoalStatus.STATUS_SUCCEEDED, outcome.result.message
+                )
+                self.assertEqual(outcome.result.outcome, "REVIEW")
+                self.assertEqual(outcome.result.marks, 7)
+
+    @unittest.skipUnless("moveit" in MODES, "Requires the MoveIt planner")
+    def test_moveit_rejects_non_visual_custom_settings(self):
+        client, _, wait = self.start(settings={"controller": {"joint2_offset": 0.01}})
+        self.assertFalse(self.send(client, wait, "moveit", []).accepted)
+
     def test_cancel_and_reuse(self):
         client, samples, wait = self.start()
-        feedback: list[str] = []
-        goal = self.send(client, wait, DEFAULT_MODE, feedback)
-        self.assertTrue(goal.accepted)
-        result = goal.get_result_async()
-        wait(lambda: "approach" in feedback or result.done())
-        if result.done():
-            self.fail(f"Inspection ended before cancellation: {result.result().result.message}")
-        wait(
-            lambda: (
-                result.done()
-                or dict(zip(samples[-1].name, samples[-1].position, strict=True))["joint6"] > 1.65
-            )
-        )
-        if result.done():
-            self.fail(f"Approach ended before cancellation: {result.result().result.message}")
-        cancel = goal.cancel_goal_async()
-        wait(cancel.done)
-        self.assertTrue(cancel.result().goals_canceling)
-        wait(result.done, timeout=15)
-        outcome = result.result()
-        self.assertEqual(outcome.status, GoalStatus.STATUS_CANCELED, outcome.result.message)
-        self.assertEqual(outcome.result.outcome, "CANCELLED")
-        self.assertIn("hold_confirmed=True", outcome.result.message)
-        wait(lambda: all(abs(v) < 0.04 for v in samples[-1].velocity))
-        goal = self.send(client, wait, DEFAULT_MODE, [])
-        self.assertTrue(goal.accepted)
-        result = goal.get_result_async()
-        wait(result.done, timeout=120)
-        self.assertEqual(
-            result.result().status, GoalStatus.STATUS_SUCCEEDED, result.result().result.message
-        )
+        for mode in MODES:
+            with self.subTest(mode=mode):
+                feedback: list[str] = []
+                goal = self.send(client, wait, mode, feedback)
+                self.assertTrue(goal.accepted)
+                result = goal.get_result_async()
+                wait(lambda f=feedback, r=result: "approach" in f or r.done())
+                if result.done():
+                    message = result.result().result.message
+                    self.fail(f"Inspection ended before cancellation: {message}")
+                wait(
+                    lambda result=result: (
+                        result.done()
+                        or dict(zip(samples[-1].name, samples[-1].position, strict=True))["joint6"]
+                        > 1.65
+                    )
+                )
+                if result.done():
+                    message = result.result().result.message
+                    self.fail(f"Approach ended before cancellation: {message}")
+                cancel = goal.cancel_goal_async()
+                wait(cancel.done)
+                self.assertTrue(cancel.result().goals_canceling)
+                wait(result.done, timeout=15)
+                outcome = result.result()
+                self.assertEqual(outcome.status, GoalStatus.STATUS_CANCELED, outcome.result.message)
+                self.assertEqual(outcome.result.outcome, "CANCELLED")
+                self.assertIn("hold_confirmed=True", outcome.result.message)
+                wait(lambda: all(abs(v) < 0.04 for v in samples[-1].velocity))
+                goal = self.send(client, wait, mode, [])
+                self.assertTrue(goal.accepted)
+                result = goal.get_result_async()
+                wait(result.done, timeout=120)
+                self.assertEqual(
+                    result.result().status,
+                    GoalStatus.STATUS_SUCCEEDED,
+                    result.result().result.message,
+                )
 
     @unittest.skipUnless("mathematical" in MODES, "Requires configurable mathematical travel")
     def test_delayed_capture(self):
