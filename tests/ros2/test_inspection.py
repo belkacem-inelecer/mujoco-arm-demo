@@ -137,12 +137,9 @@ class InspectionTests(unittest.TestCase):
                     ["initialization", "home", "approach", "settling", "inspection", "retreat"],
                 )
                 positions = dict(zip(samples[-1].name, samples[-1].position, strict=True))
-                for name, expected in {
-                    "joint1": 0.0,
-                    "joint2": 0.0,
-                    "joint4": -1.57079,
-                    "joint6": 1.57079,
-                }.items():
+                home = (0.0, 0.0, 0.0, -1.57079, 0.0, 1.57079, -0.7853)
+                for index, expected in enumerate(home, start=1):
+                    name = f"joint{index}"
                     self.assertAlmostEqual(positions[name], expected, delta=0.03)
         self.assertFalse(self.send(client, wait, "invalid", []).accepted)
         for absent in {"mathematical", "moveit"} - set(MODES):
