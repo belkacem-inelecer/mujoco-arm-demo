@@ -9,7 +9,7 @@ sudo apt install doxygen
 From the repository root, build the reference and serve it locally.
 
 ```bash
-doxygen Doxyfile
+doxygen docs/Doxyfile
 python3 -m http.server 8000 --bind 127.0.0.1 --directory doxygen-output/html
 ```
 

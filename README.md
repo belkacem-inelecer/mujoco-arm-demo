@@ -72,7 +72,7 @@ Install the pinned development tools and run the source quality checks used by C
 
 ```bash
 python -m pip install -r requirements-dev.txt
-pre-commit install
+pre-commit install --config config/development-tools/pre-commit.yaml
 bash tests/quality/check.sh
 ```
 

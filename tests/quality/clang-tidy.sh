@@ -32,4 +32,5 @@ for directory in "${include_dirs[@]}"; do
     fi
     extra_args+=(--extra-arg=-isystem "--extra-arg=$directory")
 done
-clang-tidy --quiet --config-file "$root/.clang-tidy" -p "$build_dir" "${extra_args[@]}" "$@"
+clang-tidy --quiet --config-file "$root/config/development-tools/clang-tidy.yaml" \
+    -p "$build_dir" "${extra_args[@]}" "$@"

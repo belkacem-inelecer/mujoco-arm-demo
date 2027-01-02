@@ -30,16 +30,16 @@ repos:
         always_run: true
       - id: clang-format
         name: Clang format check
-        entry: clang-format --style=file --dry-run --Werror
+        entry: clang-format --style=file:config/development-tools/clang-format --dry-run --Werror
         language: system
         types_or: [c, c++, objective-c, objective-c++]
       - id: yamllint
         name: YAML lint
-        entry: yamllint --strict --config-file .yamllint.yaml
+        entry: yamllint --strict --config-file config/development-tools/yamllint.yaml
         language: system
         types: [yaml]
       - id: hadolint
         name: Dockerfile lint
-        entry: hadolint --config .hadolint.yaml
+        entry: hadolint --config config/development-tools/hadolint.yaml
         language: system
         types: [dockerfile]
