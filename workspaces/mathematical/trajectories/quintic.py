@@ -1,6 +1,7 @@
 """Rest-to-rest joint motion with a local clock for each segment."""
 
 from dataclasses import dataclass
+
 import numpy as np
 from numpy.typing import NDArray
 
