@@ -173,12 +173,12 @@ class InspectionTests(unittest.TestCase):
                 goal = self.send(client, wait, mode, feedback)
                 self.assertTrue(goal.accepted)
                 result = goal.get_result_async()
-                wait(lambda: "approach" in feedback or result.done())
+                wait(lambda f=feedback, r=result: "approach" in f or r.done())
                 if result.done():
                     message = result.result().result.message
                     self.fail(f"Inspection ended before cancellation: {message}")
                 wait(
-                    lambda: (
+                    lambda result=result: (
                         result.done()
                         or dict(zip(samples[-1].name, samples[-1].position, strict=True))["joint6"]
                         > 1.65

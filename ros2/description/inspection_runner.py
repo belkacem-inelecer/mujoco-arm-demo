@@ -47,9 +47,7 @@ class InspectionRunner:
             return GoalResponse.REJECT
         if request.mode == "moveit":
             defaults = self.node.default_settings()
-            missing_mark_fault = replace(
-                defaults, scene=replace(defaults.scene, missing_mark=True)
-            )
+            missing_mark_fault = replace(defaults, scene=replace(defaults.scene, missing_mark=True))
             if self.settings not in (defaults, missing_mark_fault):
                 return GoalResponse.REJECT
         if not (self.node.root / f"workspaces/{request.mode}").is_dir():
