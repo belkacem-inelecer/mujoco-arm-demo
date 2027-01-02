@@ -14,7 +14,7 @@ With the default three-second travel and 1 ms sampling, both directions passed t
 
 | Topic | Equation or operation | Where it is in this project |
 | --- | --- | --- |
-| Forward kinematics | `T_WH = FK(q)` gives hand pose from joint positions. | MuJoCo updates poses through `mj_forward()` in [shared/models/panda.py](../shared/models/panda.py) and [camera utilities](../shared/vision/camera.py). Geometry and joints come from [panda.xml](https://github.com/google-deepmind/mujoco_menagerie/blob/c78175e250ba36b0c131b8886bdce64eb77bb22a/franka_emika_panda/panda.xml). |
+| Forward kinematics | `T_BH = FK(q)` gives the hand pose from seven joint angles. `T_BC = T_BH T_HC` gives the wrist-camera pose. | NumPy implementation: [kinematics/panda.py](../workspaces/mathematical/kinematics/panda.py). Derivation and seeded/near-limit MuJoCo comparison: [FORWARD_KINEMATICS.ipynb](FORWARD_KINEMATICS.ipynb). |
 | Inverse kinematics | Solve `FK(q) ≈ T_WH_target` for joint positions. | The [mathematical controller](../workspaces/mathematical/controllers/panda.py) uses preset joint targets. |
 | Forward dynamics | `M(q) q̈ + h(q, q̇) = τ`. Given applied controls and forces, compute motion. | MuJoCo runs this during `mj_step()` in [shared/simulation/stepping.py](../shared/simulation/stepping.py). Actuators are defined in [panda.xml](https://github.com/google-deepmind/mujoco_menagerie/blob/c78175e250ba36b0c131b8886bdce64eb77bb22a/franka_emika_panda/panda.xml). |
 | Inverse dynamics | `τ = M(q) q̈ + h(q, q̇)`. Given desired motion, compute required forces. | **Not used.** MuJoCo provides `mj_inverse()`. |
