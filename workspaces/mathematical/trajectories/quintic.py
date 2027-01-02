@@ -1,14 +1,12 @@
 """Rest-to-rest joint motion with a local clock for each segment."""
 
 from dataclasses import dataclass
-from typing import TypeAlias
-
 import numpy as np
 from numpy.typing import NDArray
 
 from shared.configuration import Controller
 
-Vector: TypeAlias = NDArray[np.float64]
+type Vector = NDArray[np.float64]
 
 
 @dataclass(frozen=True)
