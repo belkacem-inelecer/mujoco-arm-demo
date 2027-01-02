@@ -38,12 +38,13 @@ class ForwardKinematicsTests(unittest.TestCase):
 
     def assert_pose_close(self, actual: np.ndarray, expected: np.ndarray) -> None:
         """Check translation and orientation against the issue tolerances."""
-        np.testing.assert_allclose(actual[:3, 3], expected[:3, 3], atol=1e-4)
+        position_error = np.linalg.norm(actual[:3, 3] - expected[:3, 3])
+        self.assertLessEqual(position_error, 1e-4)
         relative = expected[:3, :3].T @ actual[:3, :3]
         angle = np.arccos(np.clip((np.trace(relative) - 1) / 2, -1, 1))
         self.assertLessEqual(np.degrees(angle), 0.1)
 
-    def test_seeded_and_near_limit_hand_and_camera_poses_match_mujoco(self):
+    def test_seeded_and_near_limit_hand_and_camera_poses_match_mujoco(self) -> None:
         """Check seeded and near-limit hand/camera poses in metres and degrees."""
         limits = np.array(
             [
