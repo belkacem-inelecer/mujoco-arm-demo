@@ -148,17 +148,25 @@ class InspectionTests(unittest.TestCase):
         for absent in {"mathematical", "moveit"} - set(MODES):
             self.assertFalse(self.send(client, wait, absent, []).accepted)
 
-    @unittest.skipUnless("mathematical" in MODES, "Requires configurable Mathematical settings")
-    def test_missing_mark_reports_review(self):
+    def test_missing_mark_reports_review_in_each_mode(self):
         client, _, wait = self.start(settings={"scene": {"missing_mark": True}})
-        goal = self.send(client, wait, "mathematical", [])
-        self.assertTrue(goal.accepted)
-        result = goal.get_result_async()
-        wait(result.done, timeout=150)
-        outcome = result.result()
-        self.assertEqual(outcome.status, GoalStatus.STATUS_SUCCEEDED, outcome.result.message)
-        self.assertEqual(outcome.result.outcome, "REVIEW")
-        self.assertEqual(outcome.result.marks, 7)
+        for mode in MODES:
+            with self.subTest(mode=mode):
+                goal = self.send(client, wait, mode, [])
+                self.assertTrue(goal.accepted)
+                result = goal.get_result_async()
+                wait(result.done, timeout=150)
+                outcome = result.result()
+                self.assertEqual(
+                    outcome.status, GoalStatus.STATUS_SUCCEEDED, outcome.result.message
+                )
+                self.assertEqual(outcome.result.outcome, "REVIEW")
+                self.assertEqual(outcome.result.marks, 7)
+
+    @unittest.skipUnless("moveit" in MODES, "Requires the MoveIt planner")
+    def test_moveit_rejects_non_visual_custom_settings(self):
+        client, _, wait = self.start(settings={"controller": {"joint2_offset": 0.01}})
+        self.assertFalse(self.send(client, wait, "moveit", []).accepted)
 
     def test_cancel_and_reuse(self):
         client, samples, wait = self.start()

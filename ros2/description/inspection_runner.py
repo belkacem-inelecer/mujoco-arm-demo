@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 from pathlib import Path
 from threading import Lock
 from typing import TYPE_CHECKING
@@ -44,8 +45,13 @@ class InspectionRunner:
             or request.mode not in ("mathematical", "moveit")
         ):
             return GoalResponse.REJECT
-        if request.mode == "moveit" and self.settings != self.node.default_settings():
-            return GoalResponse.REJECT
+        if request.mode == "moveit":
+            defaults = self.node.default_settings()
+            missing_mark_fault = replace(
+                defaults, scene=replace(defaults.scene, missing_mark=True)
+            )
+            if self.settings not in (defaults, missing_mark_fault):
+                return GoalResponse.REJECT
         if not (self.node.root / f"workspaces/{request.mode}").is_dir():
             return GoalResponse.REJECT
         if not self.owner.acquire(blocking=False):
