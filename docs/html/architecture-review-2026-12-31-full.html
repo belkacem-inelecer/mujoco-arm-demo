@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MRP architecture and standards review — 2026-12-31</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose" });
+  </script>
+  <style>
+    body { background: #f5f5f4; }
+    .diagram { min-height: 205px; }
+    .seam { border-style: dashed; }
+    .deep { background: linear-gradient(145deg, #0f172a, #1e293b); }
+    .arrow { color: #dc2626; }
+  </style>
+</head>
+<body class="text-slate-900 font-sans">
+<main class="max-w-6xl mx-auto px-5 sm:px-8 py-10 space-y-10">
+  <header class="border-b border-slate-300 pb-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="text-xs uppercase tracking-[.22em] text-emerald-800 font-semibold">MRP · Architecture review</p>
+        <h1 class="font-serif text-4xl mt-2">Whole project, current code</h1>
+        <p class="mt-2 text-slate-600">31 December 2026 · Python, ROS 2, MuJoCo, MoveIt, tests, documentation and coding standards</p>
+      </div>
+      <div class="text-xs text-slate-600 border border-slate-300 rounded-lg bg-white px-4 py-3 leading-6">
+        <span class="font-semibold">Diagram key</span><br />
+        Box = module · dashed = seam · red = policy leakage · dark = deep module
+      </div>
+    </div>
+  </header>
+
+  <section id="candidates" class="space-y-7">
+    <article id="feedback" class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded-full bg-emerald-100 text-emerald-900 px-3 py-1 text-xs font-bold">Strong</span>
+        <span class="rounded-full bg-slate-100 text-slate-700 px-3 py-1 text-xs">in-process</span>
+        <span class="text-xs uppercase tracking-wider text-slate-500">01 · Best next exploration</span>
+      </div>
+      <h2 class="font-serif text-2xl mt-3">Give measured feedback one clear contract</h2>
+      <p class="mt-2 text-sm"><b>Files</b> <code class="font-mono">ros2/description/trajectory_client.py</code>, <code class="font-mono">ros2/description/inspection.py</code>, <code class="font-mono">workspaces/mathematical/planning.py</code>, <code class="font-mono">workspaces/moveit/launch/execute_plan.py</code>, <code class="font-mono">tests/ros2/</code></p>
+      <div class="grid md:grid-cols-2 gap-4 mt-5">
+        <div class="diagram rounded-xl border border-slate-200 bg-stone-50 p-4">
+          <p class="text-xs uppercase tracking-wider text-slate-500 mb-3">Before · freshness rules split</p>
+          <div class="flex flex-col gap-2 text-sm">
+            <div class="border rounded-lg bg-white p-2">Mathematical and MoveIt callers</div>
+            <div class="text-center arrow">↓</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="border rounded-lg bg-white p-2"><code>measured_positions</code><br /><small>clock age ≤ 0.25 s</small></div>
+              <div class="border rounded-lg bg-white p-2"><code>valid_feedback</code><br /><small>names, finite values, clock, hold readiness</small></div>
+            </div>
+            <div class="text-center text-slate-400">different checks · separate test surfaces</div>
+          </div>
+        </div>
+        <div class="diagram rounded-xl border border-slate-200 bg-stone-50 p-4">
+          <p class="text-xs uppercase tracking-wider text-slate-500 mb-3">After · explicit snapshot policy</p>
+          <div class="flex flex-col gap-3 text-sm">
+            <div class="grid grid-cols-2 gap-2">
+              <div class="border rounded-lg bg-white p-2">Trajectory caller</div>
+              <div class="border rounded-lg bg-white p-2">Inspection caller</div>
+            </div>
+            <div class="text-center text-slate-400">↓</div>
+            <div class="deep text-white rounded-xl p-4 border-2 border-slate-800">
+              <b>Measured snapshot module</b><br /><small>one interface for timestamp, joint layout and numeric validity; caller-specific gates remain explicit</small>
+            </div>
+            <div class="text-center text-slate-500">one test surface · caller policy stays local</div>
+          </div>
+        </div>
+      </div>
+      <div class="grid md:grid-cols-3 gap-4 mt-5 text-sm">
+        <p><b>Problem</b><br />Two modules interpret the same joint and simulation-clock messages with overlapping but different checks.</p>
+        <p><b>Solution</b><br />Define the shared snapshot invariants at one seam, then keep motion and hold readiness rules in their callers.</p>
+        <p><b>Benefits</b><br />Locality: freshness rules live together. Leverage: both planners use the same validated snapshot. Tests cover the interface and keep caller-specific behavior visible.</p>
+      </div>
+      <ul class="mt-4 flex flex-wrap gap-2 text-xs text-slate-700">
+        <li class="bg-slate-100 rounded px-2 py-1">one freshness contract</li><li class="bg-slate-100 rounded px-2 py-1">failures test through interface</li><li class="bg-slate-100 rounded px-2 py-1">preserve distinct hold checks</li>
+      </ul>
+    </article>
+
+    <article id="inspection" class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded-full bg-amber-100 text-amber-900 px-3 py-1 text-xs font-bold">Worth exploring</span>
+        <span class="rounded-full bg-slate-100 text-slate-700 px-3 py-1 text-xs">two adapters</span>
+        <span class="text-xs uppercase tracking-wider text-slate-500">02 · High change concentration</span>
+      </div>
+      <h2 class="font-serif text-2xl mt-3">Deepen inspection execution behind the Inspect action</h2>
+      <p class="mt-2 text-sm"><b>Files</b> <code class="font-mono">ros2/description/inspection.py</code>, <code class="font-mono">shared/tasks/machine.py</code>, <code class="font-mono">ros2/src/mrp_interfaces/action/Inspect.action</code>, <code class="font-mono">tests/ros2/test_inspection*.py</code></p>
+      <div class="grid md:grid-cols-2 gap-4 mt-5">
+        <div class="diagram rounded-xl border border-slate-200 bg-stone-50 p-4">
+          <p class="text-xs uppercase tracking-wider text-slate-500 mb-3">Before · one module owns many policies</p>
+          <pre class="mermaid">flowchart TB
+            A[Inspect action] --> B[Inspection class]
+            B --> C[State transitions]
+            B --> D[Planner subprocess]
+            B --> E[Image retries and evidence]
+            B --> F[Feedback and cancellation]
+            B --> G[Safe holding]
+            D --> H[Mathematical command]
+            D --> I[MoveIt command]
+            classDef main fill:#dbeafe,stroke:#2563eb,color:#0f172a;
+            classDef leak stroke:#dc2626,stroke-width:2px;
+            class B main
+            linkStyle 1,2,3,4,5 stroke:#dc2626,stroke-width:2px</pre>
+        </div>
+        <div class="diagram rounded-xl border border-slate-200 bg-stone-50 p-4">
+          <p class="text-xs uppercase tracking-wider text-slate-500 mb-3">After · action module keeps task behavior local</p>
+          <div class="h-full flex items-center">
+            <div class="w-full rounded-xl border-2 border-slate-800 deep text-white p-5">
+              <p class="text-xs uppercase tracking-wider text-slate-300">Deep task execution module</p>
+              <p class="font-semibold text-lg mt-1">State, evidence, retry, cancellation, hold</p>
+              <div class="border-t border-slate-500 mt-4 pt-3 grid grid-cols-2 gap-2 text-sm">
+                <div class="rounded border border-dashed border-slate-400 p-2">Mathematical adapter</div>
+                <div class="rounded border border-dashed border-slate-400 p-2">MoveIt adapter</div>
+              </div>
+              <p class="text-xs text-slate-300 mt-3">Action interface remains the public test surface</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="grid md:grid-cols-3 gap-4 mt-5 text-sm">
+        <p><b>Problem</b><br />The 382-line ROS action module mixes task rules, subprocess lifecycle, retries, cancellation, feedback and safe holding.</p>
+        <p><b>Solution</b><br />Keep the action interface stable and put execution mechanics behind it, with the existing mathematical and MoveIt paths as adapters.</p>
+        <p><b>Benefits</b><br />Locality: failure evidence and cancellation behavior change together. Leverage: action tests exercise one interface. Avoid splitting only by helper count; preserve ordered safety behavior.</p>
+      </div>
+      <ul class="mt-4 flex flex-wrap gap-2 text-xs text-slate-700"><li class="bg-slate-100 rounded px-2 py-1">two real planner adapters</li><li class="bg-slate-100 rounded px-2 py-1">one action test surface</li><li class="bg-slate-100 rounded px-2 py-1">keep safety sequence visible</li></ul>
+    </article>
+
+    <article id="description" class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded-full bg-amber-100 text-amber-900 px-3 py-1 text-xs font-bold">Worth exploring</span>
+        <span class="rounded-full bg-slate-100 text-slate-700 px-3 py-1 text-xs">in-process</span>
+        <span class="text-xs uppercase tracking-wider text-slate-500">03 · Existing backlog #76</span>
+      </div>
+      <h2 class="font-serif text-2xl mt-3">Give Panda descriptions one owner</h2>
+      <p class="mt-2 text-sm"><b>Files</b> <code class="font-mono">ros2/description/display.py</code>, <code class="font-mono">ros2/description/trajectory.py</code>, <code class="font-mono">ros2/description/*.xacro</code>, <code class="font-mono">shared/models/adapter.py</code>, <code class="font-mono">tests/ros2/test_description.py</code>, <code class="font-mono">tests/ros2/test_consistency.py</code></p>
+      <div class="grid md:grid-cols-2 gap-4 mt-5">
+        <div class="diagram rounded-xl border border-slate-200 bg-stone-50 p-4">
+          <p class="text-xs uppercase tracking-wider text-slate-500 mb-3">Before · description knowledge spread</p>
+          <div class="grid grid-cols-2 gap-2 text-sm">
+            <div class="rounded border bg-white p-3">Xacro expansion<br /><small>display.py</small></div>
+            <div class="rounded border bg-white p-3">URDF limits<br /><small>trajectory.py</small></div>
+            <div class="rounded border bg-white p-3">MuJoCo map<br /><small>shared/models/adapter.py</small></div>
+            <div class="rounded border bg-white p-3">Pose and frame checks<br /><small>display.py / tests</small></div>
+          </div>
+          <p class="text-center text-slate-500 mt-3">same robot facts · multiple readers</p>
+        </div>
+        <div class="diagram rounded-xl border border-slate-200 bg-stone-50 p-4">
+          <p class="text-xs uppercase tracking-wider text-slate-500 mb-3">After · one description interface</p>
+          <div class="h-full flex flex-col justify-center gap-3 text-sm">
+            <div class="deep text-white rounded-xl border-2 border-slate-800 p-4 text-center"><b>Panda description module</b><br /><small>poses · frames · joint order · limits · generated URDF/SRDF</small></div>
+            <div class="grid grid-cols-3 gap-2 text-center"><div class="rounded border border-dashed bg-white p-2">ROS 2</div><div class="rounded border border-dashed bg-white p-2">MoveIt</div><div class="rounded border border-dashed bg-white p-2">MuJoCo checks</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="grid md:grid-cols-3 gap-4 mt-5 text-sm">
+        <p><b>Problem</b><br />Panda joint order, bounds, named poses and generated description checks are read in several paths.</p>
+        <p><b>Solution</b><br />Make one description module own those facts and return validated data through a small interface.</p>
+        <p><b>Benefits</b><br />Locality: robot-description changes stay together. Leverage: planners and consistency tests share one interpretation. Issue #76 already defers this until the roadmap is complete.</p>
+      </div>
+    </article>
+  </section>
+
+  <section id="standards" class="rounded-2xl bg-slate-900 text-white p-6 sm:p-8">
+    <p class="text-xs uppercase tracking-[.2em] text-emerald-300 font-semibold">Standards review</p>
+    <h2 class="font-serif text-2xl mt-2">The standards are written down; most are not enforced yet</h2>
+    <p class="text-slate-300 mt-2 max-w-3xl">In <code>docs/CODING_STANDARDS.md</code>, the project selects Ruff, mypy, clang-format, clang-tidy, ament lint, Hadolint, yamllint and pre-commit. The repository currently has no project-owned config for those tools, and the CI workflow runs the two Docker test targets. The standards document already calls full enforcement pending.</p>
+    <div class="grid md:grid-cols-2 gap-5 mt-5 text-sm">
+      <div class="rounded-xl bg-slate-800 p-4"><b class="text-emerald-200">Keep</b><p class="text-slate-300 mt-1">The technology-by-technology choices, robotics review checklist, test placement rules and current CI limitations are clear and useful.</p></div>
+      <div class="rounded-xl bg-slate-800 p-4"><b class="text-emerald-200">Next standards step</b><p class="text-slate-300 mt-1">Create a separate standards adoption ticket: pin tools, add configs, measure the baseline, fix project-owned findings in focused changes, then add the same checks to CI. Avoid making broad formatting edits part of an architecture refactor.</p></div>
+    </div>
+  </section>
+
+  <section id="top-recommendation" class="rounded-2xl border-2 border-emerald-700 bg-emerald-50 p-6 sm:p-8">
+    <p class="text-xs uppercase tracking-[.2em] text-emerald-900 font-bold">Top recommendation</p>
+    <h2 class="font-serif text-2xl mt-2"><a class="underline decoration-emerald-500 underline-offset-4" href="#feedback">Give measured feedback one clear contract</a></h2>
+    <p class="mt-2 text-slate-800">It is in the recently changed ROS execution path, has concrete duplicate freshness checks, and can improve locality without changing either planner’s motion behavior. Keep the inspection hold-readiness rule separate unless the design proves it is the same invariant.</p>
+  </section>
+  <footer class="text-xs text-slate-500 border-t border-slate-300 pt-4">Review scope: tracked project code and documentation, excluding third-party Menagerie assets, generated output and the existing user-edited notebook. No code or documentation other than this report was changed.</footer>
+</main>
+</body>
+</html>
