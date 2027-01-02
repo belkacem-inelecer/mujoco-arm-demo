@@ -10,11 +10,15 @@ from workspaces.mathematical.kinematics.panda import camera_pose, hand_pose
 
 
 class ForwardKinematicsTests(unittest.TestCase):
-    def setUp(self):
+    """Check custom NumPy transforms against MuJoCo's independently updated poses."""
+
+    def setUp(self) -> None:
+        """Build the reference cell model for each isolated test."""
         self.model = build()
         self.data = mujoco.MjData(self.model)
 
-    def reference(self, q, name):
+    def reference(self, q: np.ndarray, name: str) -> np.ndarray:
+        """Read a body or camera pose from MuJoCo in the base frame."""
         self.data.qpos[:7] = q
         mujoco.mj_forward(self.model, self.data)
         if name == "wrist":
@@ -32,17 +36,23 @@ class ForwardKinematicsTests(unittest.TestCase):
             ]
         )
 
-    def assert_pose_close(self, actual, expected):
+    def assert_pose_close(self, actual: np.ndarray, expected: np.ndarray) -> None:
+        """Check translation and orientation against the issue tolerances."""
         np.testing.assert_allclose(actual[:3, 3], expected[:3, 3], atol=1e-4)
         relative = expected[:3, :3].T @ actual[:3, :3]
         angle = np.arccos(np.clip((np.trace(relative) - 1) / 2, -1, 1))
         self.assertLessEqual(np.degrees(angle), 0.1)
 
     def test_seeded_and_near_limit_hand_and_camera_poses_match_mujoco(self):
+        """Check seeded and near-limit hand/camera poses in metres and degrees."""
         limits = np.array(
             [
-                [-2.8973, 2.8973], [-1.7628, 1.7628], [-2.8973, 2.8973],
-                [-3.0718, -0.0698], [-2.8973, 2.8973], [-0.0175, 3.7525],
+                [-2.8973, 2.8973],
+                [-1.7628, 1.7628],
+                [-2.8973, 2.8973],
+                [-3.0718, -0.0698],
+                [-2.8973, 2.8973],
+                [-0.0175, 3.7525],
                 [-2.8973, 2.8973],
             ]
         )

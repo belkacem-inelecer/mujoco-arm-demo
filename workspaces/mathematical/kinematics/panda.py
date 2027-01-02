@@ -68,7 +68,17 @@ def _joint_rotation(angle: float) -> Transform:
 
 
 def hand_pose(joints: Vector) -> Transform:
-    """Return the hand pose in the base frame for seven joint angles in radians."""
+    """Return the hand transform from hand coordinates into base coordinates.
+
+    Args:
+        joints: Seven finite Panda joint angles in radians, ordered joint1 through joint7.
+
+    Returns:
+        A 4 by 4 homogeneous transform with metre translation and unitless rotation matrix.
+
+    Raises:
+        ValueError: If the input does not contain seven finite angles.
+    """
     q = np.asarray(joints, dtype=float)
     if q.shape != (7,) or not np.isfinite(q).all():
         raise ValueError("Expected seven finite Panda joint angles in radians")
@@ -80,5 +90,15 @@ def hand_pose(joints: Vector) -> Transform:
 
 
 def camera_pose(joints: Vector) -> Transform:
-    """Return wrist-camera pose in the base frame for seven joint angles in radians."""
+    """Return the wrist-camera transform from camera coordinates into base coordinates.
+
+    Args:
+        joints: Seven finite Panda joint angles in radians, ordered joint1 through joint7.
+
+    Returns:
+        A 4 by 4 homogeneous transform with metre translation and unitless rotation matrix.
+
+    Raises:
+        ValueError: If the input does not contain seven finite angles.
+    """
     return hand_pose(joints) @ _transform(_CAMERA_POSITION, _CAMERA_QUATERNION)
