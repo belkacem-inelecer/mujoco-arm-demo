@@ -15,8 +15,9 @@ Each check builds its image and runs the installed ROS package checks. The Mathe
 | --- | --- | --- |
 | Normal inspection in each mode | `tests/ros2/test_inspection.py::test_both_modes_and_ownership` | `/mrp/inspect` returns `PASS`, 8 marks, and measured joints return home. |
 | Missing-mark fault verdict | `tests/ros2/test_inspection.py::test_missing_mark_reports_review_in_each_mode` | Both modes return `REVIEW` with 7 marks. MoveIt accepts this camera-only fault setting; other non-default planner settings remain rejected. |
-| Cancellation and safe hold | `tests/ros2/test_inspection.py::test_cancel_and_reuse` | Goal is canceled, the hold is confirmed, measured velocity settles, and a later goal succeeds. |
-| Blocked and detour goals | `tests/ros2/check-moveit.sh` | A blocked route is rejected or a collision-free detour is confirmed. |
+| Cancellation and safe hold in each mode | `tests/ros2/test_inspection.py::test_cancel_and_reuse` | Mathematical and MoveIt goals are canceled, the hold is confirmed, measured velocity settles, and a later goal succeeds in each mode. |
+| Competing inspection goal | `tests/ros2/test_inspection.py::test_both_modes_and_ownership` | A second `/mrp/inspect` goal is rejected while the first owns execution. |
+| Collision and detour paths | `tests/ros2/check-moveit.sh` and `tests/ros2/test_control.py::test_moveit_execution` | Collision states are rejected and planned/executed paths remain clear of unintended contact. |
 | Headless startup | `tests/docker/test-compose.sh` | Mathematical and MoveIt headless services reach their expected log verdicts. |
 
 ## RViz2 manual check
